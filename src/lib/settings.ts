@@ -18,6 +18,10 @@ export interface Settings {
   /** true のとき appNameCustom を名称全文として使う */
   appNameUseCustom: boolean;
   appNameCustom: string;
+  /** Googleドライブ同期に使う OAuth クライアントID（空ならビルド時の VITE_GOOGLE_CLIENT_ID） */
+  googleClientId: string;
+  /** Googleドライブ同期：編集のたびに自動で同期する */
+  driveAutoSync: boolean;
 }
 
 const KEY = lsKey('settings');
@@ -32,6 +36,8 @@ const DEFAULTS: Settings = {
   appNamePrefix: DEFAULT_OPAC_PREFIX,
   appNameUseCustom: false,
   appNameCustom: '',
+  googleClientId: '',
+  driveAutoSync: true,
 };
 
 let current: Settings = load();

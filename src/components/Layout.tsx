@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconBooks, IconDatabase, IconPlus } from './Icons';
+import { IconBooks, IconDatabase, IconHelp, IconPlus } from './Icons';
 import { StorageBadge, StorageModal } from './StorageModal';
 import { AboutModal } from './AboutModal';
 import { UpdatePrompt } from './UpdatePrompt';
@@ -11,6 +11,7 @@ const NAV = [
   { href: '/', label: '蔵書', long: '蔵書一覧・検索', icon: IconBooks, match: (p: string) => p === '/' || p.startsWith('/?') || p.startsWith('/item') },
   { href: '/add', label: '登録', long: 'クイック登録', icon: IconPlus, match: (p: string) => p.startsWith('/add') },
   { href: '/data', label: 'データ', long: 'データ管理・設定', icon: IconDatabase, match: (p: string) => p.startsWith('/data') },
+  { href: '/help', label: '使い方', long: '使い方', icon: IconHelp, match: (p: string) => p.startsWith('/help') },
 ];
 
 export function Layout({ path, warning, children }: { path: string; warning?: string; children: ReactNode }) {
@@ -46,7 +47,7 @@ export function Layout({ path, warning, children }: { path: string; warning?: st
           <button className="text-slate-300 underline-offset-2 hover:underline" onClick={() => setAboutModalOpen(true)}>
             このアプリについて・プライバシー
           </button>
-          <div className="text-slate-500">データはこの端末内にのみ保存</div>
+          <div className="text-slate-500">データは開発者に送信されません</div>
         </div>
       </aside>
 
@@ -79,7 +80,7 @@ export function Layout({ path, warning, children }: { path: string; warning?: st
       <AboutModal />
 
       {/* スマホ: 下部タブ（ホームバー領域を避ける） */}
-      <nav className="pb-safe px-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white md:hidden">
+      <nav className="pb-safe px-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white md:hidden">
         {NAV.map((n) => (
           <a
             key={n.href}

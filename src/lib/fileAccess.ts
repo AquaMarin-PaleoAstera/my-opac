@@ -80,6 +80,11 @@ export function useFileState(): FileState {
   );
 }
 
+/** 最後にデータを変更した時刻（Googleドライブ同期の「この端末で変更があったか」の判定に使う） */
+export function lastChangeTime(): number {
+  return readTime(LS_CHANGE) ?? 0;
+}
+
 export function currentFileName(): string | null {
   return currentHandle?.name ?? null;
 }

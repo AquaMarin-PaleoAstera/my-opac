@@ -257,8 +257,8 @@ function WelcomeCard({ onSample }: { onSample: () => void }) {
           </a>
           <button onClick={() => setStorageModalOpen(true)} className={`${big} border-slate-300 bg-white text-slate-700`}>
             <span className="text-2xl">📂</span>
-            <span className="font-bold">既存の .sqlite を開く</span>
-            <span className="text-[11px] text-slate-500">別の端末・バックアップから</span>
+            <span className="font-bold">保存しておいたデータを使う</span>
+            <span className="text-[11px] text-slate-500">Googleドライブ・データベースファイルから読み込み</span>
           </button>
           <button onClick={onSample} className={`${big} border-slate-300 bg-white text-slate-700`}>
             <span className="text-2xl">🧪</span>
@@ -267,10 +267,15 @@ function WelcomeCard({ onSample }: { onSample: () => void }) {
           </button>
         </div>
         <p className="mt-6 text-center text-xs text-slate-500">
-          🔒 データはこの端末のブラウザ内（または選んだファイル）にのみ保存され、外部サーバーには送信されません。
+          🔒 データはこの端末の中（と、あなたが選んだGoogleドライブやファイル）にだけ保存され、開発者には送られません。
           <button className="ml-1 text-brand-600 underline underline-offset-2" onClick={() => setAboutModalOpen(true)}>
             詳しく
           </button>
+        </p>
+        <p className="mt-2 text-center text-xs">
+          <a href="#/help" className="text-brand-600 underline underline-offset-2">
+            📖 はじめての方へ：使い方を見る
+          </a>
         </p>
       </div>
     </div>

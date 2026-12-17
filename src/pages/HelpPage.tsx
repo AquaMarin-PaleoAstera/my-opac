@@ -1,0 +1,384 @@
+/** 使い方・マニュアル */
+import { useEffect, type ReactNode } from 'react';
+import { queryParams } from '../lib/router';
+import { setAboutModalOpen, setStorageModalOpen } from '../lib/ui';
+import { useAppName } from '../lib/appName';
+import { googleClientId } from '../lib/gdrive';
+import { DB_FILE_LABEL } from '../components/StorageModal';
+
+const SECTIONS = [
+  { id: 'start', title: 'はじめに' },
+  { id: 'install', title: 'アプリとして使う（ホーム画面に追加）' },
+  { id: 'add', title: '本を登録する' },
+  { id: 'browse', title: '探す・見る・直す' },
+  { id: 'share', title: '一覧を共有・印刷する' },
+  { id: 'storage', title: 'データの保存とバックアップ' },
+  { id: 'drive', title: 'Googleドライブと同期する' },
+  { id: 'file', title: 'ファイルに保存する' },
+  { id: 'move', title: '別の端末へ引っ越す' },
+  { id: 'faq', title: 'よくある質問・困ったとき' },
+  { id: 'admin', title: '公開者向け：Googleドライブ連携の準備' },
+] as const;
+
+export function HelpPage({ path }: { path: string }) {
+  const appName = useAppName();
+  const target = queryParams(path).get('s');
+
+  useEffect(() => {
+    if (target) document.getElementById(`help-${target}`)?.scrollIntoView({ block: 'start' });
+    else window.scrollTo(0, 0);
+  }, [target]);
+
+  const jump = (id: string) => document.getElementById(`help-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4 pb-8">
+      <div>
+        <h1 className="text-lg font-bold text-brand-700">使い方</h1>
+        <p className="text-sm text-slate-500">{appName} の使い方と、データの保存・バックアップの方法を説明します。</p>
+      </div>
+
+      <nav className="card p-3" aria-label="目次">
+        <div className="mb-1 text-xs font-bold text-slate-500">目次</div>
+        <ol className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+          {SECTIONS.map((s, i) => (
+            <li key={s.id}>
+              <button className="text-left text-brand-600 hover:underline" onClick={() => jump(s.id)}>
+                {i + 1}. {s.title}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <Sec id="start" n={1}>
+        <p>
+          {appName} は、手元の本・学会誌・展示図録・同人誌・抜刷などを記録する、自分専用の蔵書目録（図書館の検索システムのようなもの）です。
+          バーコードを読み取るだけで、書名や著者などの情報を自動で入力できます。
+        </p>
+        <Points
+          items={[
+            'アカウント登録は不要です。開いてすぐ使えます。',
+            '登録したデータは、使っている端末（スマホやPC）の中に自動で保存されます。インターネットにつながっていなくても使えます。',
+            '開発者のサーバーにデータが送られることはありません。',
+          ]}
+        />
+        <Tip>
+          まずは「蔵書」画面の「サンプルで試す」で、見本のデータを入れて触ってみるのがおすすめです。見本はあとで「データ」画面から削除できます。
+        </Tip>
+      </Sec>
+
+      <Sec id="install" n={2}>
+        <p>ホーム画面（PCではアプリ一覧）に追加すると、ふつうのアプリと同じようにアイコンから起動できます。</p>
+        <Table
+          head={['端末', '手順']}
+          rows={[
+            ['iPhone・iPad', 'Safariでこのページを開き、下の共有ボタン（□に↑）→「ホーム画面に追加」。名前はこの画面で自由に変えられます。'],
+            ['Android', 'Chromeでこのページを開き、右上のメニュー（⋮）→「アプリをインストール」または「ホーム画面に追加」。'],
+            ['PC（Chrome・Edge）', 'アドレスバーの右端にあるインストールのアイコン、またはメニュー →「アプリをインストール」。'],
+          ]}
+        />
+        <Warn>
+          <b>iPhoneでは必ずホーム画面に追加して使ってください。</b>
+          Safariで開いたまま使っていると、しばらく使わなかったときにiPhoneがデータを自動で消してしまうことがあります。ホーム画面に追加したアプリはその対象外です。
+        </Warn>
+        <p className="text-xs text-slate-500">新しいバージョンが出ると、画面の下に「新しいバージョンが利用可能です［更新］」と表示されます。</p>
+      </Sec>
+
+      <Sec id="add" n={3}>
+        <p>下のメニュー（PCでは左のメニュー）の「登録」から、3つの方法で登録できます。</p>
+        <H>バーコード読取</H>
+        <p>
+          カメラで本の裏表紙のバーコード（978・979で始まるISBN）を写すと、書誌情報を自動で取り込みます。雑誌のバーコード（491で始まるもの）にも対応しています。
+          カメラが使えないときは、その下の欄にISBNを直接入力して「取得」を押してください。
+        </p>
+        <H>ID・キーワード検索</H>
+        <p>
+          書名や著者名などのキーワード、またはISBN・ISSNで検索し、候補から選んで登録します。
+          「書名・著者・出版者を分けて検索」を開くと、項目ごとに分けて絞り込めます。
+        </p>
+        <Points
+          items={[
+            '検索先：国立国会図書館サーチ（和書）・Open Library（洋書）・Google Books・openBD。',
+            '国立国会図書館サーチは返事に10〜20秒かかることがあります。結果は届いた順に表示されます。',
+            '候補を選ぶと、表紙画像や価格など足りない項目を自動で補います。登録前に内容を確認・修正できます。',
+          ]}
+        />
+        <H>手入力・カメラ</H>
+        <p>ISBNのない展示図録・同人誌・抜刷などは、手入力で登録します。表紙を撮影すると、自動で小さく圧縮して保存します。</p>
+        <Tip>「連続登録モード」をオンにすると、入手日・入手先・配架場所を次の本にも引き継ぐので、まとめて登録するときに便利です。</Tip>
+      </Sec>
+
+      <Sec id="browse" n={4}>
+        <Points
+          items={[
+            '「蔵書」画面の検索欄に言葉を入れると、書名・著者・出版者・メモなど、すべての項目から探せます。',
+            '資料の種類・状態・配架場所・タグで絞り込めます。表示は「リスト」「書影（表紙）」「シリーズ」から選べます。',
+            '本をタップすると詳細が開きます。「編集」で内容を直したり、削除したりできます。',
+            '「データ」画面では、冊数や金額の統計、ISBNの重複チェック、アプリ名の変更ができます。',
+          ]}
+        />
+      </Sec>
+
+      <Sec id="share" n={5}>
+        <p>「蔵書」画面の共有ボタンから、一覧を書き出せます。対象は「いま絞り込んでいる本」「チェックを付けた本」「すべての本」から選べます。</p>
+        <Table
+          head={['形式', '向いている使い方']}
+          rows={[
+            ['Excel（.xlsx）・CSV', '表計算ソフトで並べ替えたり、加工したりしたいとき'],
+            ['印刷・PDF', 'ゼミや研究会で配る資料。表形式・目録形式、A4縦・横を選べます'],
+            ['画像（PNG・JPEG）', 'SNSに載せるとき。本棚風・リスト風を選べます'],
+          ]}
+        />
+        <Tip>「外部・SNS公開用」などのプリセットを選ぶと、購入価格やメモなどの個人的な項目を自動で隠せます。</Tip>
+      </Sec>
+
+      <Sec id="storage" n={6}>
+        <p>
+          登録・編集した内容は、<b>使っている端末の中に自動で保存</b>されます。同じ端末で使い続けるだけなら、保存の操作は必要ありません。
+        </p>
+        <p>
+          ただし、端末の故障・紛失・機種変更や、ブラウザのデータ削除をするとデータも消えてしまいます。
+          また、スマホとPCなど<b>複数の端末で同じデータを使う</b>には、データを受け渡す方法が必要です。そのために、次の2つの方法を用意しています。
+        </p>
+        <Table
+          head={['方法', 'こんな人に', '手間']}
+          rows={[
+            [
+              <b key="d">☁️ Googleドライブと同期</b>,
+              'スマホとPCの両方で使いたい人。スマホ中心の人のバックアップにも。',
+              '最初にGoogleでログインするだけ。以後は自動。',
+            ],
+            [
+              <b key="f">📄 ファイルに保存</b>,
+              'Googleアカウントを使いたくない人。PCだけで使う人。',
+              'PC：最初にファイルを作れば以後は自動。スマホ：必要なときに手動で書き出し。',
+            ],
+          ]}
+        />
+        <H>おすすめの組み合わせ</H>
+        <Points
+          items={[
+            'スマホだけで使う → ホーム画面に追加して使い、ときどき「Googleドライブと同期」か「ファイルに書き出す」でバックアップ。',
+            'PCだけで使う → 「保存用のファイルを新しく作る」で、OneDriveなどの同期フォルダにファイルを作ると、編集のたびに自動でバックアップされます。',
+            'スマホとPCの両方で使う → 両方で「Googleドライブと同期」をオンにするのがいちばん簡単です。',
+          ]}
+        />
+        <p>
+          設定は、画面上部の保存状態の表示（例：「💾 この端末に保存中」）を押すと開きます。
+          <button className="ml-1 text-brand-600 underline underline-offset-2" onClick={() => setStorageModalOpen(true)}>
+            いま開く
+          </button>
+        </p>
+      </Sec>
+
+      <Sec id="drive" n={7}>
+        <p>Googleアカウントでログインすると、データを自分のGoogleドライブに自動で保存し、ほかの端末と同じデータを使えるようになります。</p>
+        <H>始め方</H>
+        <Steps
+          items={[
+            '画面上部の保存状態の表示を押して「データの保存とバックアップ」を開く。',
+            '「Googleログインで連携」を押し、Googleアカウントを選んで許可する。',
+            '最初の端末では、ドライブに「…-library.sqlite」というファイルが作られます。',
+            'ほかの端末でも同じGoogleアカウントで「Googleログインで連携」を押すと、ドライブのデータが読み込まれます。',
+          ]}
+        />
+        <H>しくみと注意点</H>
+        <Points
+          items={[
+            '編集すると数秒後に、自動でドライブに保存されます。アプリを開いたときや画面に戻ったときには、ほかの端末での変更を自動で読み込みます。',
+            'このアプリが読み書きできるのは、このアプリが作ったファイルだけです。ドライブ内のほかのファイルは見えません。',
+            'Googleへのログインは約1時間で切れます。切れたあとに編集すると「Googleに再ログインが必要」と表示されるので、ボタンを1回押してください。編集した内容はその間も端末に保存されています。',
+            '2つの端末で、同期する前にそれぞれ編集した場合（電波のない場所で両方を使ったときなど）は、どちらのデータを残すかを確認する画面が出ます。選ばなかったほうの変更は失われるので、心配なときは先に「ファイルに書き出す」で保存してください。',
+            '連携を解除しても、端末のデータとドライブのファイルはどちらも消えません。',
+          ]}
+        />
+        {!googleClientId() && (
+          <Warn>このアプリでは、まだGoogleドライブ連携の準備がされていません（公開者による設定が必要です）。「公開者向け」の章を参照してください。</Warn>
+        )}
+      </Sec>
+
+      <Sec id="file" n={8}>
+        <p>
+          すべてのデータ（本の情報・表紙画像など）を、1つの<b>{DB_FILE_LABEL}</b>にまとめて保存できます。
+          「.sqlite」はファイル名の末尾につく印（拡張子）で、中身はこのアプリ専用の本のデータです。ダブルクリックで開くものではなく、このアプリで読み込んで使います。
+        </p>
+        <H>PC（Chrome・Edge）の場合</H>
+        <Steps
+          items={[
+            '保存設定で「保存用のファイルを新しく作る」を押し、保存する場所と名前を決める。',
+            '「編集したら自動で上書き保存する」をオンにすると、以後は編集のたびにそのファイルへ保存されます。',
+            'アプリを開き直したときは、「〇〇への保存を再開する」を1回押してください（ブラウザの安全のしくみです）。',
+          ]}
+        />
+        <Tip>OneDrive・Dropbox・Googleドライブ（パソコン版アプリ）などの同期フォルダの中にファイルを作ると、自動的にクラウドにもバックアップされます。</Tip>
+        <H>スマホ・Safari・Firefoxの場合</H>
+        <p>ブラウザの仕様で、ファイルへの自動保存はできません。必要なときに手動で書き出し・読み込みをします。</p>
+        <Points
+          items={[
+            '「ファイルに書き出す」：共有メニューが開くので、「“ファイル”に保存」やクラウドのアプリを選びます。',
+            '「ファイルから読み込む」：書き出しておいたファイルを選ぶと、そのデータに切り替わります（今のデータは置き換わります）。',
+          ]}
+        />
+        <Tip>
+          iPhoneでは、ファイルアプリの「Googleドライブ」の中にあるファイルがうまく開けないことがあります。iPhoneで手動のファイル保存を使うなら「iCloud Drive」に保存するのが確実です。
+          スマホとPCで使うなら、ファイルではなく「Googleドライブと同期」を使うのがおすすめです。
+        </Tip>
+      </Sec>
+
+      <Sec id="move" n={9}>
+        <H>Googleドライブ同期を使っている場合</H>
+        <p>新しい端末でアプリを開き、同じGoogleアカウントで「Googleログインで連携」を押すだけです。</p>
+        <H>ファイルを使う場合</H>
+        <Steps
+          items={[
+            '古い端末で「ファイルに書き出す」（PCでは保存用のファイル）を用意する。',
+            'そのファイルを新しい端末で使える場所（クラウド、メール、USBなど）に置く。',
+            '新しい端末でアプリを開き、「ファイルから読み込む」（PCでは「保存しておいたファイルを開く」）でそのファイルを選ぶ。',
+          ]}
+        />
+        <p className="text-xs text-slate-500">配架場所の候補・アプリ名などの「設定」は端末ごとに保存されるため、引っ越し先で設定し直してください。</p>
+      </Sec>
+
+      <Sec id="faq" n={10}>
+        <Faq q="スマホで毎回ファイルを読み込んだり書き出したりしないといけないの？">
+          いいえ。データは端末の中に自動で保存されるので、同じ端末で使うだけなら何もしなくて大丈夫です。ファイルが必要なのは、バックアップや端末の引っ越しのときだけです。
+          複数の端末で使うなら「Googleドライブと同期」を使えば、ファイル操作は一切いりません。
+        </Faq>
+        <Faq q="バーコードが読み取れない">
+          明るい場所で、バーコードが画面の中央に大きく写るようにしてください。カメラの使用を許可していない場合は、ブラウザの設定でこのサイトのカメラを許可してください。
+          読み取れない場合は、ISBN（バーコードの上や奥付にある13桁の数字）を直接入力できます。
+        </Faq>
+        <Faq q="ISBNを入れても本が見つからない">
+          古い本や自費出版の本などは、どの検索先にも情報がないことがあります。その場合はそのまま手入力で登録できます。
+          検索先が混んでいるときは少し時間をおいて試してください。
+        </Faq>
+        <Faq q="「Googleに再ログインが必要」と出る">
+          Googleへのログインは約1時間で切れるしくみです。保存設定の「Googleにログインし直して同期」を押してください。それまでに編集した内容は端末に保存されているので、失われません。
+        </Faq>
+        <Faq q="「どちらを残すか確認してください」と出る">
+          2つの端末で、同期する前にそれぞれ編集されたときに表示されます。新しく登録した本が多いほうを選ぶのが基本です。
+          迷ったら、先に「ファイルに書き出す」でこの端末のデータを保存してから選んでください。
+        </Faq>
+        <Faq q="データを消してしまった・おかしくなった">
+          Googleドライブでは、ファイルの「版の管理」から過去の版に戻せることがあります（ドライブでファイルを右クリック →「ファイル情報」→「版を管理」）。
+          ファイルに保存している場合は、そのファイルを「読み込む」と、その時点の状態に戻せます。
+        </Faq>
+        <Faq q="データはどこかに送られている？">
+          本のデータは、端末の中と、あなたが選んだGoogleドライブ・ファイルにだけ保存されます。開発者のサーバーには送られません。
+          本の検索をしたときだけ、検索した言葉（ISBNやキーワード）が公開の書誌データベースに送られます。
+          <button className="ml-1 text-brand-600 underline underline-offset-2" onClick={() => setAboutModalOpen(true)}>
+            プライバシーについて
+          </button>
+        </Faq>
+      </Sec>
+
+      <Sec id="admin" n={11}>
+        <p className="text-xs text-slate-500">
+          この章は、このアプリを自分で公開（GitHub Pages など）している人向けです。ふだん使うだけの人は読む必要はありません。
+        </p>
+        <p>
+          Googleドライブ連携を使うには、Googleに「このアプリがGoogleドライブを使います」という登録をして、<b>OAuth クライアントID</b>を発行する必要があります（無料）。
+        </p>
+        <Steps
+          items={[
+            'Google Cloud Console（console.cloud.google.com）でプロジェクトを作成する。',
+            '「APIとサービス」→「ライブラリ」で「Google Drive API」を有効にする。',
+            '「Google Auth Platform」（OAuth 同意画面）でアプリ名・サポートメールを入力し、対象を「外部」にする。「データアクセス」にスコープ「…/auth/drive.file」を追加する。',
+            '「クライアント」→「クライアントを作成」で種類「ウェブ アプリケーション」を選び、「承認済みの JavaScript 生成元」に公開URLのオリジン（例：https://ユーザー名.github.io）を、「承認済みのリダイレクト URI」に公開URL（例：https://ユーザー名.github.io/リポジトリ名/）を追加する。',
+            '発行されたクライアントID（…apps.googleusercontent.com）を、GitHub のリポジトリ設定「Secrets and variables → Actions → Variables」に VITE_GOOGLE_CLIENT_ID という名前で登録し、もう一度公開（push）する。',
+            'OAuth 同意画面の「対象」で公開ステータスを「本番環境」にする（「テスト」のままだと、登録したテストユーザーしか使えません）。',
+          ]}
+        />
+        <p className="text-xs text-slate-500">
+          drive.file は「このアプリが作成したファイルだけ」を扱う最小限の権限のため、Googleの審査は通常不要です。
+          クライアントIDは秘密情報ではありません（公開ページに含まれて問題ないものです）。
+        </p>
+      </Sec>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- 部品
+
+function Sec({ id, n, children }: { id: string; n: number; children: ReactNode }) {
+  const title = SECTIONS.find((s) => s.id === id)?.title ?? '';
+  return (
+    <section id={`help-${id}`} className="card scroll-mt-20 space-y-3 p-4 text-sm leading-relaxed text-slate-700 sm:p-5">
+      <h2 className="text-base font-bold text-brand-700">
+        {n}. {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function H({ children }: { children: ReactNode }) {
+  return <h3 className="pt-1 font-bold text-slate-800">{children}</h3>;
+}
+
+function Points({ items }: { items: ReactNode[] }) {
+  return (
+    <ul className="list-disc space-y-1 pl-5">
+      {items.map((x, i) => (
+        <li key={i}>{x}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Steps({ items }: { items: ReactNode[] }) {
+  return (
+    <ol className="list-decimal space-y-1 pl-5">
+      {items.map((x, i) => (
+        <li key={i}>{x}</li>
+      ))}
+    </ol>
+  );
+}
+
+function Tip({ children }: { children: ReactNode }) {
+  return <div className="rounded-md bg-sky-50 p-2.5 text-xs text-sky-900">💡 {children}</div>;
+}
+
+function Warn({ children }: { children: ReactNode }) {
+  return <div className="rounded-md bg-amber-50 p-2.5 text-xs text-amber-900">⚠ {children}</div>;
+}
+
+function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[28rem] border-collapse text-xs">
+        <thead>
+          <tr>
+            {head.map((h) => (
+              <th key={h} className="border-b border-slate-200 bg-slate-50 px-2 py-1.5 text-left font-semibold text-slate-600">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              {r.map((c, j) => (
+                <td key={j} className="border-b border-slate-100 px-2 py-1.5 align-top">
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Faq({ q, children }: { q: string; children: ReactNode }) {
+  return (
+    <details className="rounded-md border border-slate-200 p-2.5">
+      <summary className="cursor-pointer font-semibold text-slate-800">Q. {q}</summary>
+      <div className="mt-2 text-slate-600">{children}</div>
+    </details>
+  );
+}

@@ -9,6 +9,8 @@ import { EditPage } from './pages/EditPage';
 import { DataPage } from './pages/DataPage';
 import { currentFileName, initAutoSave, restoreHandle } from './lib/fileAccess';
 import { useDocumentTitleSync } from './lib/appName';
+import { initDriveSync } from './lib/gdrive';
+import { HelpPage } from './pages/HelpPage';
 
 export default function App() {
   const [init, setInit] = useState<InitResult | null>(null);
@@ -18,10 +20,15 @@ export default function App() {
 
   useEffect(() => {
     initDb()
-      .then(setInit)
+      .then((r) => {
+        setInit(r);
+        initDriveSync();
+      })
       .catch((e: Error) => setError(e.message));
     void restoreHandle();
     initAutoSave();
+    // ブラウザの容量が足りなくなっても、このサイトのデータを勝手に消さないよう依頼する（対応ブラウザのみ）
+    void navigator.storage?.persist?.().catch(() => {});
   }, []);
 
   // 外部ファイルを開いていて未保存の変更があるときは離脱前に警告（ブラウザ内DBには常に自動保存済み）
@@ -55,6 +62,7 @@ export default function App() {
   else if ((m = matchRoute('/item/:id', path))) page = <DetailPage id={m.id} />;
   else if (matchRoute('/add', path)) page = <AddPage path={path} />;
   else if (matchRoute('/data', path)) page = <DataPage init={init} />;
+  else if (matchRoute('/help', path)) page = <HelpPage path={path} />;
   else page = <HomePage path={path} />;
 
   return (

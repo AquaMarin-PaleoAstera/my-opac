@@ -1,19 +1,16 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { findDuplicates, getStats, deleteAllItems } from '../db/repo';
 import { dbInfo, resetDb, type InitResult } from '../db/client';
 import { useDbQuery, toast } from '../lib/hooks';
-import {
-  supportsFsAccess, openWithPicker, openFromFile, saveToCurrentHandle, saveAsWithPicker, downloadDb,
-  currentFileName, onFileHandleChange, forgetHandle,
-} from '../lib/fileAccess';
+import { supportsFsAccess, useFileState, forgetHandle } from '../lib/fileAccess';
+import { useDriveState, getDriveState } from '../lib/gdrive';
+import { fmtDateTime } from '../components/StorageModal';
 import { exportCsv, exportJson } from '../lib/export';
 import { useSettings, updateSettings } from '../lib/settings';
 import { insertSampleData } from '../db/sample';
 import { formatBytes } from '../lib/image';
 import { MATERIAL_TYPES, STATUSES, type ItemStatus, type MaterialType } from '../types';
 import { volIssue, yen } from '../lib/format';
-import { useEffect } from 'react';
-import { IconX } from '../components/Icons';
 import { setAboutModalOpen, setStorageModalOpen } from '../lib/ui';
 import { APP_SUFFIX, APP_VERSION, DEFAULT_OPAC_PREFIX, formatAppName } from '../lib/appName';
 
@@ -58,83 +55,58 @@ async function run(fn: () => Promise<unknown>, ok?: string) {
 // ---------------------------------------------------------------- ファイル操作
 
 function FileSection({ init }: { init: InitResult }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState(currentFileName());
-  useEffect(() => onFileHandleChange(setFileName), []);
+  const f = useFileState();
+  const drive = useDriveState();
   const { data: info } = useDbQuery(dbInfo, []);
 
-  const confirmReplace = () => confirm('現在のブラウザ内データを、選択したファイルの内容で置き換えます。よろしいですか？\n（必要なら先に「ダウンロード保存」でバックアップしてください）');
+  const where = drive.enabled
+    ? `この端末 ＋ Googleドライブ（${drive.fileName ?? '準備中'}）`
+    : f.name
+      ? `この端末 ＋ ファイル「${f.name}」`
+      : 'この端末の中だけ（バックアップなし）';
 
   return (
     <Card
-      title="ファイル操作（.sqlite）"
-      desc={
-        <>
-          データはブラウザ内（{init.mode === 'opfs-sahpool' ? 'OPFS / opfs-sahpool' : 'IndexedDB'}）に自動保存されます。
-          Google Drive / iCloud / Dropbox / OneDrive 等の同期フォルダにある .sqlite を開いて保存すれば、端末間でデータを持ち運べます。
-          {supportsFsAccess ? ' このブラウザはファイルへの直接上書き保存に対応しています。' : ' このブラウザはファイルの直接上書きに非対応のため、ファイル選択とダウンロードで入出力します。'}
-        </>
-      }
+      title="データの保存とバックアップ"
+      desc="編集した内容は、この端末の中に自動で保存されます。端末の故障や機種変更に備えて、Googleドライブとの同期かファイルへの保存でバックアップしておくと安心です。"
     >
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-        <span className="chip">SQLite {init.sqliteVersion}</span>
-        {info && <span className="chip">DBサイズ {formatBytes(info.sizeBytes)}</span>}
-        {fileName ? (
-          <span className="chip border-brand-100 bg-brand-50 text-brand-700">
-            📄 接続中: {fileName}
-            <button onClick={forgetHandle} title="ファイルとの接続を解除">
-              <IconX width={12} height={12} />
-            </button>
-          </span>
-        ) : (
-          <span className="chip">外部ファイル未接続</span>
-        )}
+      <div className="mb-3 space-y-1 rounded-md bg-slate-50 p-3 text-sm">
+        <div>
+          <span className="text-xs text-slate-500">保存先：</span>
+          <span className="font-semibold">{where}</span>
+        </div>
+        <div className="text-xs text-slate-500">
+          データの大きさ {info ? formatBytes(info.sizeBytes) : '…'} ／ 最後に{drive.enabled ? '同期' : 'ファイル保存'}{' '}
+          {fmtDateTime(drive.enabled ? drive.syncedAt : f.lastSaved)}
+        </div>
       </div>
-      <button className="btn btn-primary mb-3 w-full sm:w-auto" onClick={() => setStorageModalOpen(true)}>
-        💾 保存先・バックアップ設定を開く
-      </button>
       <div className="flex flex-wrap gap-2">
-        {supportsFsAccess ? (
-          <button className="btn" onClick={() => confirmReplace() && run(openWithPicker, 'ファイルを開きました')}>
-            .sqlite を開く
-          </button>
-        ) : (
-          <button className="btn" onClick={() => confirmReplace() && inputRef.current?.click()}>
-            .sqlite を開く
-          </button>
-        )}
-        {supportsFsAccess && fileName && (
-          <button className="btn btn-primary" onClick={() => run(saveToCurrentHandle, `${fileName} に上書き保存しました`)}>
-            上書き保存
-          </button>
-        )}
-        {supportsFsAccess && (
-          <button className="btn" onClick={() => run(saveAsWithPicker, '保存しました')}>
-            名前を付けて保存
-          </button>
-        )}
-        <button className="btn" onClick={() => run(downloadDb, 'ダウンロードしました')}>
-          ダウンロード保存
+        <button className="btn btn-primary" onClick={() => setStorageModalOpen(true)}>
+          💾 保存・バックアップの設定を開く
         </button>
-        <span className="mx-1 hidden border-l border-slate-200 sm:block" />
-        <button className="btn" onClick={() => run(exportCsv)}>
-          CSV エクスポート
-        </button>
-        <button className="btn" onClick={() => run(exportJson)}>
-          JSON エクスポート
-        </button>
+        <a className="btn" href="#/help?s=storage">
+          📖 保存方法の選び方
+        </a>
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".sqlite,.sqlite3,.db,application/vnd.sqlite3,application/x-sqlite3,application/octet-stream"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (f) void run(() => openFromFile(f), `${f.name} を読み込みました`);
-        }}
-      />
+
+      <div className="mt-4 border-t border-slate-100 pt-3">
+        <div className="mb-2 text-xs font-bold text-slate-500">表計算ソフトなど、ほかのアプリ用に書き出す</div>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn" onClick={() => run(exportCsv)}>
+            CSV（Excel等）で書き出す
+          </button>
+          <button className="btn" onClick={() => run(exportJson)}>
+            JSON で書き出す
+          </button>
+        </div>
+        <p className="mt-1 text-[11px] text-slate-400">※ これらはバックアップ用ではありません（アプリへ読み込み直すことはできません）。見た目を整えた一覧は、蔵書画面の「共有・出力」から作れます。</p>
+      </div>
+
+      <details className="mt-3 text-[11px] text-slate-400">
+        <summary className="cursor-pointer">技術情報</summary>
+        SQLite {init.sqliteVersion} ／ 端末内の保存方式：{init.mode === 'opfs-sahpool' ? 'OPFS（opfs-sahpool）' : 'IndexedDB'} ／ ファイル直接保存
+        {supportsFsAccess ? '対応' : '非対応'}
+      </details>
     </Card>
   );
 }
@@ -314,7 +286,7 @@ function SettingsSection() {
   const s = useSettings();
   const [locText, setLocText] = useState(s.locations.join('\n'));
   return (
-    <Card title="設定" desc="設定値はこのブラウザの localStorage にのみ保存され、.sqlite ファイルや外部には送信されません。">
+    <Card title="設定" desc="ここの設定はこの端末のブラウザにだけ保存されます（データベースファイルやGoogleドライブには含まれません）。">
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
           <span className="label">配架場所プリセット（1行に1つ）</span>
@@ -338,6 +310,17 @@ function SettingsSection() {
             <span className="label">Google Books API キー（任意・レート制限緩和用）</span>
             <input className="input" type="password" value={s.googleBooksApiKey} onChange={(e) => updateSettings({ googleBooksApiKey: e.target.value.trim() })} autoComplete="off" />
           </label>
+          <label className="block">
+            <span className="label">Googleドライブ連携のクライアントID（通常は空欄のまま）</span>
+            <input
+              className="input font-mono text-xs"
+              value={s.googleClientId}
+              onChange={(e) => updateSettings({ googleClientId: e.target.value.trim() })}
+              placeholder={import.meta.env.VITE_GOOGLE_CLIENT_ID ? '公開者の設定を使用中' : '…apps.googleusercontent.com'}
+              autoComplete="off"
+            />
+            <span className="mt-0.5 block text-[11px] text-slate-400">自分で公開したアプリで、ビルド時に設定していない場合だけ入力します（「使い方」→ 公開者向け）。</span>
+          </label>
         </div>
       </div>
     </Card>
@@ -358,7 +341,12 @@ function DangerSection() {
         </button>
         <button
           className="btn btn-danger"
-          onClick={() => confirm('ブラウザ内のデータベースを完全に初期化しますか？（取り消せません）') && run(async () => (await resetDb(), forgetHandle()), 'データベースを初期化しました')}
+          onClick={() =>
+            confirm(
+              'この端末のデータベースを完全に初期化しますか？（取り消せません）' +
+                (getDriveState().enabled ? '\n\n⚠ Googleドライブと同期中のため、ドライブ上のデータも空になります。ドライブのデータを残したい場合は、先に保存設定から「連携を解除」してください。' : ''),
+            ) && run(async () => (await resetDb(), forgetHandle()), 'データベースを初期化しました')
+          }
         >
           DBを初期化
         </button>

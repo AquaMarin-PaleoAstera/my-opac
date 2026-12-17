@@ -37,6 +37,8 @@ jobs:
           # https://<user>.github.io/<repo>/ で配信するため
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
           VITE_DEFAULT_OPAC_PREFIX: ${{ vars.VITE_DEFAULT_OPAC_PREFIX }}
+          # Googleドライブ同期用 OAuth クライアントID（未設定なら同期ボタンは「準備中」表示）
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
 
       - uses: actions/configure-pages@v6
 
