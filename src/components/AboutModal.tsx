@@ -93,6 +93,17 @@ function AboutBody() {
         <p className="text-slate-700">
           本アプリは MIT License で公開されているオープンソースソフトウェアです。主な利用ライブラリ：SQLite（パブリックドメイン）／@sqlite.org/sqlite-wasm（Apache-2.0）、React（MIT）、@zxing/library（Apache-2.0）・@zxing/browser（MIT）、write-excel-file（MIT）。各ライブラリの著作権はそれぞれの作者に帰属します。
         </p>
+        <p className="mt-3 flex flex-wrap gap-3 text-xs">
+          <a href="./privacy.html" className="text-brand-600 underline underline-offset-2">
+            プライバシーポリシー（全文）
+          </a>
+          <a href="./terms.html" className="text-brand-600 underline underline-offset-2">
+            利用規約
+          </a>
+          <a href="https://github.com/AquaMarin-PaleoAstera/my-opac" className="text-brand-600 underline underline-offset-2" target="_blank" rel="noreferrer">
+            ソースコード（GitHub）
+          </a>
+        </p>
       </div>
     </div>
   );

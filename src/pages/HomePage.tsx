@@ -277,6 +277,15 @@ function WelcomeCard({ onSample }: { onSample: () => void }) {
             📖 はじめての方へ：使い方を見る
           </a>
         </p>
+        <p className="mt-3 text-center text-[11px] text-slate-400">
+          <a href="./privacy.html" className="hover:underline">
+            プライバシーポリシー
+          </a>
+          {' ・ '}
+          <a href="./terms.html" className="hover:underline">
+            利用規約
+          </a>
+        </p>
       </div>
     </div>
   );

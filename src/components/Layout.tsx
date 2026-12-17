@@ -48,6 +48,10 @@ export function Layout({ path, warning, children }: { path: string; warning?: st
             このアプリについて・プライバシー
           </button>
           <div className="text-slate-500">データは開発者に送信されません</div>
+          <div className="flex gap-2 text-slate-400">
+            <a href="./privacy.html" className="hover:underline">プライバシーポリシー</a>
+            <a href="./terms.html" className="hover:underline">利用規約</a>
+          </div>
         </div>
       </aside>
 

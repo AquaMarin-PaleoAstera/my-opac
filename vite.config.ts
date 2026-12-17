@@ -73,6 +73,8 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: 'index.html',
+          // プライバシーポリシー・利用規約は独立したページとして表示する（アプリ本体に差し替えない）
+          navigateFallbackDenylist: [/\/(privacy|terms)\.html$/],
           cleanupOutdatedCaches: true,
         },
         devOptions: { enabled: false },

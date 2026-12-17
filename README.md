@@ -106,6 +106,7 @@ scripts/gen-icons.mjs   依存なしのアイコン生成
 | 既定のアプリ名（〇〇-OPAC の〇〇） | 環境変数 `VITE_DEFAULT_OPAC_PREFIX`（`.env.example` を `.env` にコピー、または公開先の環境変数） |
 | Googleドライブ同期 | 環境変数 `VITE_GOOGLE_CLIENT_ID`（上記「Googleドライブ同期を有効にする」） |
 | 公開パス | 環境変数 `VITE_BASE_PATH`（`/` または `/<repo>/`。未設定なら相対パス） |
+| プライバシーポリシー・利用規約 | `public/privacy.html`・`public/terms.html`（運営者名・URL・連絡先を自分のものに書き換える。Google OAuth の同意画面に登録するページ） |
 | アイコン | `scripts/gen-icons.mjs` の図案を編集して `npm run icons` |
 | テーマカラー | `src/index.css` の `--color-brand-*` と `vite.config.ts` の `theme_color` |
 | DB スキーマ | `src/db/schema.ts` の `MIGRATIONS` の末尾に追加（既存の項目は書き換えない） |
