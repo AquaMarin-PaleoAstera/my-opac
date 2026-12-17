@@ -1,0 +1,36 @@
+{
+  "name": "personal-opac",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "個人用蔵書管理PWA（ローカルファーストの個人向けOPAC）",
+  "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "preview": "vite preview",
+    "icons": "node scripts/gen-icons.mjs"
+  },
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "write-excel-file": "^4.1.17"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

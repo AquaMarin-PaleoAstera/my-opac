@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef4fa;
+  --color-brand-100: #d6e3f1;
+  --color-brand-500: #2f5d8a;
+  --color-brand-600: #24507a;
+  --color-brand-700: #1e3a5f;
+  --color-brand-900: #10223a;
+  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 active:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-brand-700 bg-brand-700 text-white hover:bg-brand-600 active:bg-brand-900;
+  }
+  .btn-danger {
+    @apply border-red-300 bg-white text-red-700 hover:bg-red-50;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent shadow-none hover:bg-slate-100;
+  }
+  .input {
+    @apply w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none;
+  }
+  .label {
+    @apply mb-1 block text-xs font-semibold tracking-wide text-slate-500;
+  }
+  .card {
+    @apply rounded-lg border border-slate-200 bg-white shadow-xs;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600;
+  }
+  .section-title {
+    @apply mb-2 border-b border-slate-200 pb-1 text-sm font-bold text-brand-700;
+  }
+}
+
+/* ---------------------------------------------------------------- セーフエリア（ノッチ・ホームバー対策） */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+/* 下部シート型モーダルの下余白 */
+.sheet-safe {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+/* 本文：スマホは下部タブ＋ホームバーの分だけ余白を取る */
+.main-pad {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+.toast-area {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 48rem) {
+  .main-pad {
+    padding-bottom: 2.5rem;
+  }
+  .toast-area {
+    bottom: 1.5rem;
+  }
+}
+
+/* ---------------------------------------------------------------- 共有・印刷シート */
+.ps-root { color: #0f172a; background: #fff; font-size: 10px; line-height: 1.45; }
+.ps-head { border-bottom: 2px solid #1e3a5f; margin-bottom: 10px; padding-bottom: 6px; }
+.ps-head h1 { font-size: 18px; font-weight: 700; color: #1e3a5f; }
+.ps-head p { margin: 2px 0 0; color: #475569; }
+.ps-head .ps-meta { font-size: 9px; color: #94a3b8; }
+.ps-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+.ps-table th { background: #1e3a5f; color: #fff; font-weight: 600; text-align: left; padding: 3px 5px; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ps-table td { border-bottom: 1px solid #e2e8f0; padding: 3px 5px; vertical-align: top; overflow-wrap: anywhere; }
+.ps-table .ps-no { width: 1%; color: #94a3b8; text-align: right; }
+.ps-table thead { display: table-header-group; }
+.ps-table tr { break-inside: avoid; }
+.ps-catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.ps-card { display: flex; gap: 8px; break-inside: avoid; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+.ps-cover { width: 52px; flex: none; align-self: flex-start; }
+.ps-body { min-width: 0; }
+.ps-title { font-weight: 700; font-size: 11px; }
+.ps-sub { color: #475569; }
+.ps-auth { color: #334155; }
+.ps-line { color: #64748b; overflow-wrap: anywhere; }
+.ps-line b { font-weight: 600; }
+
+#print-root { display: none; }
+@media print {
+  body.printing-share > #root { display: none !important; }
+  body.printing-share #print-root { display: block !important; }
+  body.printing-share { background: #fff !important; }
+}
