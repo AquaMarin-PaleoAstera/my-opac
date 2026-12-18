@@ -15,6 +15,7 @@
 import { useSyncExternalStore } from 'react';
 import { exportDb, importDb, onDbChange } from '../db/client';
 import { countItems } from '../db/repo';
+import { countReadingLogs } from '../db/readingRepo';
 import { lastChangeTime } from './fileAccess';
 import { getSettings, updateSettings } from './settings';
 import { STORAGE_NS, lsKey } from './ns';
@@ -443,7 +444,8 @@ async function firstLink() {
     toast('Googleドライブにデータベースファイルを作成しました', 'success');
     return;
   }
-  const localCount = await countItems();
+  // 蔵書・読書記録のどちらかがあれば「端末にもデータあり」として、上書きせずに選んでもらう
+  const localCount = (await countItems()) + (await countReadingLogs());
   if (localCount === 0) {
     await pullRemote(remote);
     toast('Googleドライブのデータを読み込みました', 'success');

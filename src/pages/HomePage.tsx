@@ -330,6 +330,11 @@ function ListView({ items, sel }: { items: ItemSummary[]; sel: Sel }) {
                   {it.title}
                   {volIssue(it) && it.material_type !== 'journal' ? ` ${volIssue(it)}` : ''}
                 </span>
+                {it.review && (
+                  <span className="shrink-0 text-xs" title="感想・内容メモあり" aria-label="感想・内容メモあり">
+                    💬
+                  </span>
+                )}
               </div>
               {it.subtitle && <div className="truncate text-xs text-slate-500">{it.subtitle}</div>}
               <div className="mt-0.5 truncate text-xs text-slate-500">

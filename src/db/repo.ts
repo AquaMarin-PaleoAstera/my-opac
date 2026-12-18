@@ -159,10 +159,12 @@ export async function saveItem(draft: ItemDraft): Promise<string> {
   values.custom_json = values.custom_json ?? '{}';
 
   if (isNew) {
-    const cols = ['id', ...ITEM_COLUMNS, 'has_local_cover', 'created_at', 'updated_at'];
+    // 感想・内容メモ（review）は新規登録のときだけここで保存する。
+    // 既存資料の編集フォームでは触らない（クイック編集で書いた感想を古い値で上書きしないため）。
+    const cols = ['id', ...ITEM_COLUMNS, 'review', 'has_local_cover', 'created_at', 'updated_at'];
     stmts.push({
       sql: `INSERT INTO items (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
-      params: [id, ...ITEM_COLUMNS.map((c) => values[c]), 0, now, now],
+      params: [id, ...ITEM_COLUMNS.map((c) => values[c]), clean(draft.review), 0, now, now],
     });
   } else {
     stmts.push({
@@ -252,6 +254,25 @@ export async function deleteAllItems(): Promise<void> {
     { sql: 'DELETE FROM items' },
     { sql: 'DELETE FROM search_index' },
     ...orphanCleanup(),
+  ]);
+}
+
+/**
+ * 管理メモだけを更新するクイック保存（書誌・入手・所蔵などには触れない）。
+ * 空文字は NULL にする。検索インデックスも更新する。
+ */
+export async function updateItemNotes(id: string, notes: string | null): Promise<void> {
+  await batch([
+    { sql: 'UPDATE items SET notes = ?, updated_at = ? WHERE id = ?', params: [clean(notes), nowIso(), id] },
+    ...REINDEX_ITEM_SQL.map((sql) => ({ sql, params: [id] })),
+  ]);
+}
+
+/** 感想・内容メモだけを更新するクイック保存（他の項目には触れない） */
+export async function updateItemReview(id: string, review: string | null): Promise<void> {
+  await batch([
+    { sql: 'UPDATE items SET review = ?, updated_at = ? WHERE id = ?', params: [clean(review), nowIso(), id] },
+    ...REINDEX_ITEM_SQL.map((sql) => ({ sql, params: [id] })),
   ]);
 }
 

@@ -365,7 +365,7 @@ function IdentifiersEditor({ ids, onChange }: { ids: Identifier[]; onChange: (v:
 
 // ---------------------------------------------------------------- タグ
 
-function TagsEditor({ tags, onChange, suggestions }: { tags: string[]; onChange: (v: string[]) => void; suggestions: string[] }) {
+export function TagsEditor({ tags, onChange, suggestions }: { tags: string[]; onChange: (v: string[]) => void; suggestions: string[] }) {
   const [input, setInput] = useState('');
   const add = (raw: string) => {
     const vs = raw.split(/[,、\s]+/).map((s) => s.trim()).filter(Boolean);

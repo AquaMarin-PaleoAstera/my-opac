@@ -27,6 +27,7 @@ export function emptyDraft(material_type: MaterialType = 'book'): ItemDraft {
     lent_to: null,
     ndc: null,
     notes: null,
+    review: null,
     cover_url: null,
     custom_json: '{}',
     identifiers: [],
@@ -41,7 +42,7 @@ export function draftFromItem(it: ItemFull): ItemDraft {
 }
 
 /** 書誌に言語が無いとき、書名の文字から推定（かな・漢字→ja、ラテン文字のみ→en）。判断できなければ null */
-function guessLanguage(title: string): string | null {
+export function guessLanguage(title: string): string | null {
   if (/[぀-ヿ㐀-鿿]/.test(title)) return 'ja';
   if (/[A-Za-z]/.test(title) && /^[\p{Script=Latin}\d\s\p{P}\p{S}]+$/u.test(title)) return 'en';
   return null;

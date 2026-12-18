@@ -24,7 +24,7 @@ interface Props {
   onClose: () => void;
 }
 
-const GROUPS: FieldGroup[] = ['bib', 'id', 'own', 'private'];
+const GROUPS: FieldGroup[] = ['bib', 'id', 'own', 'review', 'private'];
 
 export function ShareModal({ filter, filteredCount, totalCount, selectedIds, onClose }: Props) {
   const [scope, setScope] = useState<ScopeKind>(selectedIds.length > 0 ? 'selected' : 'filter');

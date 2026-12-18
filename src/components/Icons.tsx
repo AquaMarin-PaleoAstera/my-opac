@@ -101,3 +101,11 @@ export const IconChevronLeft = (p: P) => (
     <path d="m15 18-6-6 6-6" />
   </svg>
 );
+/** 読書記録（開いた本＋しおり） */
+export const IconReading = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2Z" />
+    <path d="M12 6.5v13" />
+    <path d="M15.5 4.8v5l1.5-1 1.5 1V4.6" />
+  </svg>
+);

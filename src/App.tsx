@@ -11,6 +11,9 @@ import { currentFileName, initAutoSave, restoreHandle } from './lib/fileAccess';
 import { useDocumentTitleSync } from './lib/appName';
 import { initDriveSync } from './lib/gdrive';
 import { HelpPage } from './pages/HelpPage';
+import { ReadingListPage } from './pages/ReadingListPage';
+import { ReadingDetailPage } from './pages/ReadingDetailPage';
+import { ReadingEditPage } from './pages/ReadingEditPage';
 
 export default function App() {
   const [init, setInit] = useState<InitResult | null>(null);
@@ -61,6 +64,10 @@ export default function App() {
   if ((m = matchRoute('/item/:id/edit', path))) page = <EditPage id={m.id} />;
   else if ((m = matchRoute('/item/:id', path))) page = <DetailPage id={m.id} />;
   else if (matchRoute('/add', path)) page = <AddPage path={path} />;
+  else if (matchRoute('/reading/new', path)) page = <ReadingEditPage key="new" />;
+  else if ((m = matchRoute('/reading/:id/edit', path))) page = <ReadingEditPage key={m.id} id={m.id} />;
+  else if ((m = matchRoute('/reading/:id', path))) page = <ReadingDetailPage id={m.id} />;
+  else if (matchRoute('/reading', path)) page = <ReadingListPage path={path} />;
   else if (matchRoute('/data', path)) page = <DataPage init={init} />;
   else if (matchRoute('/help', path)) page = <HelpPage path={path} />;
   else page = <HomePage path={path} />;

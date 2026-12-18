@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { countItems } from '../db/repo';
+import { countReadingLogs } from '../db/readingRepo';
 import { dbInfo, isDirty, onDirtyChange } from '../db/client';
 import { useDbQuery, toast } from '../lib/hooks';
 import {
@@ -161,6 +162,7 @@ function StorageModalBody() {
   useEffect(() => onDirtyChange(setDirty), []);
   const { data: info } = useDbQuery(dbInfo, []);
   const { data: count } = useDbQuery(countItems, []);
+  const { data: logCount } = useDbQuery(countReadingLogs, []);
   const close = () => setStorageModalOpen(false);
 
   useEffect(() => {
@@ -209,7 +211,7 @@ function StorageModalBody() {
         <div className="mb-4 space-y-2 rounded-lg border border-slate-200 p-3">
           <div className="text-sm font-semibold text-slate-800">{headline}</div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat k="登録冊数" v={count === undefined ? '…' : `${count.toLocaleString()} 件`} />
+            <Stat k="蔵書 ／ 読書記録" v={count === undefined || logCount === undefined ? '…' : `${count.toLocaleString()}冊 ／ ${logCount.toLocaleString()}件`} />
             <Stat k="データの大きさ" v={info ? formatBytes(info.sizeBytes) : '…'} />
             <Stat k="最後に編集" v={fmtDateTime(f.lastChange)} />
             <Stat k={drive.enabled ? '最後に同期' : '最後にファイル保存'} v={fmtDateTime(lastBackup)} />

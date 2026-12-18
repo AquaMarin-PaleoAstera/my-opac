@@ -17,6 +17,10 @@ export interface Migration {
   version: number;
   description: string;
   sql: string;
+  /** 既に列があってもエラーにならないよう、PRAGMA table_info で確認してから追加する列（冪等） */
+  addColumns?: { table: string; column: string; ddl: string }[];
+  /** 適用後に検索インデックスを作り直す（検索対象の列が増えたとき） */
+  reindex?: boolean;
 }
 
 const CORE_SCHEMA = /* sql */ `
@@ -107,6 +111,59 @@ CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(
 );
 `;
 
+/** 読書記録（借りて読んだ本）。蔵書（items 等）とは完全に独立したテーブル。すべて IF NOT EXISTS で冪等 */
+const READING_SCHEMA = /* sql */ `
+CREATE TABLE IF NOT EXISTS reading_logs (
+  id                TEXT PRIMARY KEY,
+  material_type     TEXT NOT NULL DEFAULT 'book',
+  title             TEXT NOT NULL,
+  subtitle          TEXT,
+  title_kana        TEXT,
+  authors           TEXT,
+  publisher         TEXT,
+  published_date    TEXT,
+  series_title      TEXT,
+  volume            TEXT,
+  issue             TEXT,
+  isbn              TEXT,
+  issn              TEXT,
+  ncid              TEXT,
+  ndl_id            TEXT,
+  other_id          TEXT,
+  cover_url         TEXT,
+  has_local_cover   INTEGER DEFAULT 0,
+  reading_status    TEXT NOT NULL DEFAULT 'finished',
+  library_name      TEXT,
+  call_number       TEXT,
+  borrowed_date     TEXT,
+  due_date          TEXT,
+  returned_date     TEXT,
+  rating            INTEGER,
+  review            TEXT,
+  tags              TEXT DEFAULT '[]',
+  source_item_id    TEXT,
+  created_at        TEXT NOT NULL,
+  updated_at        TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reading_log_covers (
+  log_id     TEXT PRIMARY KEY REFERENCES reading_logs(id) ON DELETE CASCADE,
+  mime_type  TEXT NOT NULL DEFAULT 'image/webp',
+  image_blob BLOB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_reading_logs_status  ON reading_logs(reading_status);
+CREATE INDEX IF NOT EXISTS idx_reading_logs_library ON reading_logs(library_name);
+CREATE INDEX IF NOT EXISTS idx_reading_logs_dates   ON reading_logs(borrowed_date, returned_date);
+
+-- 読書記録の横断検索（蔵書と同じ trigram 全文検索）
+CREATE VIRTUAL TABLE IF NOT EXISTS reading_log_search USING fts5(
+  log_id UNINDEXED,
+  body,
+  tokenize = 'trigram'
+);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, description: '初期スキーマ（資料・識別子・著者・タグ・書影・全文検索）', sql: CORE_SCHEMA },
   {
@@ -120,12 +177,19 @@ CREATE TABLE IF NOT EXISTS app_meta (
 PRAGMA application_id = ${APPLICATION_ID};
 `,
   },
+  {
+    version: 3,
+    description: '蔵書の「感想・内容メモ」列（items.review）と読書記録テーブルを追加',
+    sql: READING_SCHEMA,
+    addColumns: [{ table: 'items', column: 'review', ddl: 'review TEXT' }],
+    reindex: true,
+  },
 ];
 
 export const DB_SCHEMA_VERSION = Math.max(...MIGRATIONS.map((m) => m.version));
 
 /** どのバージョンでも必ず存在すべきオブジェクト（他ツールで編集され FTS 等が欠けたファイルの補修用。冪等） */
-export const ENSURE_CORE_SQL = CORE_SCHEMA;
+export const ENSURE_CORE_SQL = CORE_SCHEMA + READING_SCHEMA;
 
 /**
  * 1資料分の検索本文を再構築するSQL。
@@ -136,7 +200,7 @@ export const REINDEX_BODY_SELECT = /* sql */ `
 SELECT i.id, opac_norm(concat_ws(' ',
   i.title, i.subtitle, i.title_kana, i.publisher, i.published_date, i.edition,
   i.series_title, i.volume, i.issue, i.event_info, i.acquired_from, i.location,
-  i.lent_to, i.ndc, i.notes, i.custom_json,
+  i.lent_to, i.ndc, i.notes, i.review, i.custom_json,
   (SELECT group_concat(a.name || ' ' || coalesce(a.name_kana, ''), ' ')
      FROM item_authors ia JOIN authors a ON a.id = ia.author_id WHERE ia.item_id = i.id),
   (SELECT group_concat(t.name, ' ')
@@ -150,7 +214,23 @@ export const REINDEX_ITEM_SQL = [
   `INSERT INTO search_index(item_id, body) ${REINDEX_BODY_SELECT} WHERE i.id = ?`,
 ];
 
+/** 読書記録1件分の検索本文（タイトル・著者・収蔵館・感想・タグ・識別子など） */
+export const READING_BODY_SELECT = /* sql */ `
+SELECT r.id, opac_norm(concat_ws(' ',
+  r.title, r.subtitle, r.title_kana, r.authors, r.publisher, r.published_date, r.series_title, r.volume, r.issue,
+  r.isbn, r.issn, r.ncid, r.ndl_id, r.other_id, r.library_name, r.call_number, r.review,
+  replace(replace(replace(coalesce(r.tags, ''), '[', ' '), ']', ' '), '"', ' ')
+))
+FROM reading_logs r`;
+
+export const REINDEX_READING_SQL = [
+  `DELETE FROM reading_log_search WHERE log_id = ?`,
+  `INSERT INTO reading_log_search(log_id, body) ${READING_BODY_SELECT} WHERE r.id = ?`,
+];
+
 export const REINDEX_ALL_SQL = [
   `DELETE FROM search_index`,
   `INSERT INTO search_index(item_id, body) ${REINDEX_BODY_SELECT}`,
+  `DELETE FROM reading_log_search`,
+  `INSERT INTO reading_log_search(log_id, body) ${READING_BODY_SELECT}`,
 ];

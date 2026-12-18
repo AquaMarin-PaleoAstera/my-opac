@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getCover } from '../db/repo';
+import { getReadingLogCover } from '../db/readingRepo';
 import { onDbChange } from '../db/client';
 import { MATERIAL_TYPES, type MaterialType } from '../types';
 
@@ -12,11 +13,14 @@ onDbChange(() => {
   cache.clear();
 });
 
-function loadLocalCover(itemId: string): Promise<string | null> {
-  let p = cache.get(itemId);
+/** source: 'item' は蔵書の covers、'log' は読書記録の reading_log_covers */
+function loadLocalCover(itemId: string, source: 'item' | 'log' = 'item'): Promise<string | null> {
+  const key = `${source}:${itemId}`;
+  let p = cache.get(key);
   if (!p) {
-    p = getCover(itemId).then((c) => (c ? URL.createObjectURL(new Blob([c.image_blob as BlobPart], { type: c.mime_type })) : null));
-    cache.set(itemId, p);
+    const get = source === 'log' ? getReadingLogCover : getCover;
+    p = get(itemId).then((c) => (c ? URL.createObjectURL(new Blob([c.image_blob as BlobPart], { type: c.mime_type })) : null));
+    cache.set(key, p);
   }
   return p;
 }
@@ -41,9 +45,11 @@ interface Props {
   previewUrl?: string | null;
   /** 印刷用など、遅延読み込みを避けたいとき */
   eager?: boolean;
+  /** ローカル表紙の保存先（既定は蔵書。読書記録は 'log'） */
+  source?: 'item' | 'log';
 }
 
-export function CoverImage({ itemId, hasLocal, url, title, materialType, className = '', previewUrl, eager }: Props) {
+export function CoverImage({ itemId, hasLocal, url, title, materialType, className = '', previewUrl, eager, source = 'item' }: Props) {
   const [src, setSrc] = useState<string | null>(previewUrl ?? null);
   const [failed, setFailed] = useState(false);
   const [v, setV] = useState(version);
@@ -58,14 +64,14 @@ export function CoverImage({ itemId, hasLocal, url, title, materialType, classNa
       return;
     }
     if (hasLocal) {
-      loadLocalCover(itemId).then((u) => alive && setSrc(u ?? url));
+      loadLocalCover(itemId, source).then((u) => alive && setSrc(u ?? url));
     } else {
       setSrc(url);
     }
     return () => {
       alive = false;
     };
-  }, [itemId, hasLocal, url, previewUrl, v]);
+  }, [itemId, hasLocal, url, previewUrl, v, source]);
 
   if (src && !failed) {
     return (

@@ -55,9 +55,10 @@ export type FieldKey =
   | 'material_type' | 'title' | 'subtitle' | 'authors' | 'publisher' | 'published_date' | 'series' | 'volume' | 'event_info'
   | 'isbn' | 'issn' | 'ncid' | 'ndl' | 'tags'
   | 'status' | 'location'
-  | 'acquisition_type' | 'acquired_date' | 'acquired_from' | 'price' | 'lent_to' | 'notes' | 'custom';
+  | 'acquisition_type' | 'acquired_date' | 'acquired_from' | 'price' | 'lent_to' | 'notes' | 'custom'
+  | 'review';
 
-export type FieldGroup = 'bib' | 'id' | 'own' | 'private';
+export type FieldGroup = 'bib' | 'id' | 'own' | 'review' | 'private';
 
 export interface FieldDef {
   key: FieldKey;
@@ -72,6 +73,7 @@ export const GROUP_LABELS: Record<FieldGroup, string> = {
   bib: '書誌情報',
   id: '識別子・タグ',
   own: '所蔵情報',
+  review: '感想・内容メモ（公開前に内容を確認）',
   private: '入手・個人情報（公開注意）',
 };
 
@@ -97,12 +99,13 @@ export const FIELDS: FieldDef[] = [
   { key: 'tags', label: 'タグ', group: 'id', width: 22, get: (r) => r.tags.join(' / ') },
   { key: 'status', label: '所蔵ステータス', group: 'own', width: 13, get: (r) => STATUSES[r.raw.status] ?? r.raw.status },
   { key: 'location', label: '配架場所', group: 'own', width: 16, get: (r) => r.raw.location ?? '' },
+  { key: 'review', label: '感想・内容メモ', group: 'review', width: 50, get: (r) => r.raw.review ?? '' },
   { key: 'acquisition_type', label: '入手区分', group: 'private', width: 12, get: (r) => (r.raw.acquisition_type ? ACQUISITION_TYPES[r.raw.acquisition_type] ?? r.raw.acquisition_type : '') },
   { key: 'acquired_date', label: '入手日', group: 'private', width: 12, get: (r) => r.raw.acquired_date ?? '' },
   { key: 'acquired_from', label: '入手先', group: 'private', width: 18, get: (r) => r.raw.acquired_from ?? '' },
   { key: 'price', label: '購入金額', group: 'private', width: 11, get: (r) => (r.raw.price === null ? '' : yen(r.raw.price, r.raw.currency ?? 'JPY')) },
   { key: 'lent_to', label: '貸出先', group: 'private', width: 14, get: (r) => r.raw.lent_to ?? '' },
-  { key: 'notes', label: '自由メモ', group: 'private', width: 36, get: (r) => r.raw.notes ?? '' },
+  { key: 'notes', label: '管理メモ', group: 'private', width: 36, get: (r) => r.raw.notes ?? '' },
   { key: 'custom', label: 'カスタム項目', group: 'private', width: 28, get: (r) => Object.entries(r.custom).map(([k, v]) => `${k}: ${v}`).join(' / ') },
 ];
 
@@ -114,8 +117,8 @@ const SEMINAR: FieldKey[] = [...PUBLIC, 'status', 'location'];
 export type PresetId = 'public' | 'seminar' | 'all';
 
 export const PRESETS: { id: PresetId; label: string; desc: string; keys: FieldKey[] }[] = [
-  { id: 'public', label: '外部・SNS公開用', desc: '書誌情報＋タグのみ。金額・入手先・配架場所・貸出先・メモは出力しません', keys: PUBLIC },
-  { id: 'seminar', label: 'ゼミ・身内共有用', desc: '書誌情報＋タグ＋所蔵ステータス＋配架場所（金額・入手先・メモはOFF）', keys: SEMINAR },
+  { id: 'public', label: '外部・SNS公開用', desc: '書誌情報＋タグのみ。金額・入手先・配架場所・貸出先・メモ・感想は出力しません（感想は必要なときだけONに）', keys: PUBLIC },
+  { id: 'seminar', label: 'ゼミ・身内共有用', desc: '書誌情報＋タグ＋所蔵ステータス＋配架場所（金額・入手先・メモ・感想はOFF）', keys: SEMINAR },
   { id: 'all', label: '全項目（バックアップ用）', desc: 'すべての項目を出力します', keys: FIELDS.map((f) => f.key) },
 ];
 

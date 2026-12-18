@@ -81,6 +81,11 @@ function migrate() {
   for (const m of pending) {
     db.exec('BEGIN');
     try {
+      // 列の追加は、すでに存在していてもエラーにならないよう確認してから行う（冪等）
+      for (const c of m.addColumns ?? []) {
+        const cols = db.selectObjects(`PRAGMA table_info(${c.table})`).map((r) => String(r.name));
+        if (cols.length > 0 && !cols.includes(c.column)) db.exec(`ALTER TABLE ${c.table} ADD COLUMN ${c.ddl}`);
+      }
       db.exec(m.sql);
       db.exec(`PRAGMA user_version = ${m.version}`);
       db.exec('COMMIT');
@@ -90,6 +95,14 @@ function migrate() {
     }
   }
   if (pending.length) console.info(`[db] schema migrated v${current} → v${DB_SCHEMA_VERSION}`);
+  // 検索対象の列が増えたマイグレーションの後は、検索インデックスを作り直す（既存データがそのまま検索できるように）
+  if (pending.some((m) => m.reindex)) {
+    try {
+      runBatch(REINDEX_ALL_SQL.map((sql) => ({ sql, params: [] })));
+    } catch (e) {
+      console.warn('[db] 検索インデックスの再構築に失敗しました', e);
+    }
+  }
   // 他ツールで編集され FTS 等が欠けたファイルに備え、必須オブジェクトの存在を保証（冪等）
   db.exec(ENSURE_CORE_SQL);
 }

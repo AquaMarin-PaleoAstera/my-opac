@@ -11,6 +11,8 @@ const SECTIONS = [
   { id: 'install', title: 'アプリとして使う（ホーム画面に追加）' },
   { id: 'add', title: '本を登録する' },
   { id: 'browse', title: '探す・見る・直す' },
+  { id: 'notes', title: '感想・メモを書く' },
+  { id: 'log', title: '読書記録（借りて読んだ本）' },
   { id: 'share', title: '一覧を共有・印刷する' },
   { id: 'storage', title: 'データの保存とバックアップ' },
   { id: 'drive', title: 'Googleドライブと同期する' },
@@ -51,7 +53,7 @@ export function HelpPage({ path }: { path: string }) {
         </ol>
       </nav>
 
-      <Sec id="start" n={1}>
+      <Sec id="start">
         <p>
           {appName} は、手元の本・学会誌・展示図録・同人誌・抜刷などを記録する、自分専用の蔵書目録（図書館の検索システムのようなもの）です。
           バーコードを読み取るだけで、書名や著者などの情報を自動で入力できます。
@@ -68,7 +70,7 @@ export function HelpPage({ path }: { path: string }) {
         </Tip>
       </Sec>
 
-      <Sec id="install" n={2}>
+      <Sec id="install">
         <p>ホーム画面（PCではアプリ一覧）に追加すると、ふつうのアプリと同じようにアイコンから起動できます。</p>
         <Table
           head={['端末', '手順']}
@@ -85,7 +87,7 @@ export function HelpPage({ path }: { path: string }) {
         <p className="text-xs text-slate-500">新しいバージョンが出ると、画面の下に「新しいバージョンが利用可能です［更新］」と表示されます。</p>
       </Sec>
 
-      <Sec id="add" n={3}>
+      <Sec id="add">
         <p>下のメニュー（PCでは左のメニュー）の「登録」から、3つの方法で登録できます。</p>
         <H>バーコード読取</H>
         <p>
@@ -109,7 +111,7 @@ export function HelpPage({ path }: { path: string }) {
         <Tip>「連続登録モード」をオンにすると、入手日・入手先・配架場所を次の本にも引き継ぐので、まとめて登録するときに便利です。</Tip>
       </Sec>
 
-      <Sec id="browse" n={4}>
+      <Sec id="browse">
         <Points
           items={[
             '「蔵書」画面の検索欄に言葉を入れると、書名・著者・出版者・メモなど、すべての項目から探せます。',
@@ -120,7 +122,57 @@ export function HelpPage({ path }: { path: string }) {
         />
       </Sec>
 
-      <Sec id="share" n={5}>
+      <Sec id="notes">
+        <p>
+          本の詳細画面には、書誌を直す「編集」ボタンとは別に、<b>その場で書ける2つのメモ欄</b>があります。「編集」を開かなくても、読みながらすぐ書き足せます。
+        </p>
+        <Table
+          head={['メモ欄', '書く内容']}
+          rows={[
+            ['感想・内容メモ', '読んだ感想、内容の要約、参考になった章やページ、引用したい一文など'],
+            ['メモ（管理メモ）', '買ったときの状況、本の状態（書き込みあり・帯なし）、保管や貸出の補足など'],
+          ]}
+        />
+        <Steps
+          items={[
+            <>書いていないときは「<b>感想を入力</b>」「<b>メモを入力</b>」を押す（書いてあるときは「感想を編集」「メモを編集」）。</>,
+            '入力欄が開くので、改行を使って自由に書く。',
+            <>「<b>保存</b>」を押す（パソコンでは Ctrl+Enter、Macは ⌘+Enter でも保存できます）。やめるときは「キャンセル」。</>,
+          ]}
+        />
+        <Tip>感想に書いた言葉でも、蔵書画面の検索で本を探せます。一覧では、感想のある本に 💬 のしるしが付きます。</Tip>
+        <Tip>共有・出力では「感想・内容メモ」を選べます。「外部・SNS公開用」「ゼミ・身内共有用」では最初からオフ、「全項目（バックアップ用）」ではオンです。</Tip>
+      </Sec>
+
+      <Sec id="log">
+        <p>
+          図書館・大学図書館・研究室などで<b>借りて読んだ本</b>を記録する場所が、下のメニューの「<b>読書記録</b>」です。自分の蔵書とは別枠で記録するので、蔵書の冊数や購入金額の統計には混ざりません。
+          データは蔵書と同じデータベースファイル（.sqlite形式）・同じGoogleドライブ同期に一緒に保存されます。
+        </p>
+        <H>記録する</H>
+        <Steps
+          items={[
+            '「読書記録」を開き、「＋ 読書記録を追加」を押す。',
+            <>上の「バーコード・ISBN・キーワードで書誌を自動入力」で、本の情報を自動で入れる（蔵書の登録と同じ仕組みです）。手入力でも大丈夫です。</>,
+            <>状況（借用中・読書中／読了・返却済／中断）、<b>収蔵館</b>（借りた場所）、<b>借りた日</b>・返却期限・返却日を入れる。「今日」ボタンで今日の日付が入ります。</>,
+            '感想や5段階の評価（星）、タグを書いて「記録する」を押す。',
+          ]}
+        />
+        <Tip>収蔵館は、いちど入力すると候補として表示されるので、次からボタン1つで選べます。</Tip>
+        <H>使い方のコツ</H>
+        <Points
+          items={[
+            <>返却期限を入れておくと、借用中の本は期限の3日前から「あと◯日」、過ぎると「期限を◯日過ぎています」と一覧に表示されます。</>,
+            <>返したときは、詳細画面の「<b>✓ 返却・読了にする</b>」を押すだけ。今日の日付が返却日に入ります。</>,
+            <>詳細画面の「感想・評価」も、「編集」を開かずにその場で書き足せます。星は同じ星をもう一度押すと解除できます。</>,
+            <>気に入って購入したら、詳細画面の「<b>蔵書へコピー登録する</b>」で、書誌・表紙・（選べば）感想を蔵書へ引き継げます。読書記録はそのまま残ります。</>,
+            '「読書記録」の画面では、借用中・読了済みなどの絞り込み、収蔵館での絞り込み、借りた日順・評価順などの並び替えができます。',
+            '「データ」画面から、読書記録だけをExcel・CSV・JSONで書き出せます。',
+          ]}
+        />
+      </Sec>
+
+      <Sec id="share">
         <p>「蔵書」画面の共有ボタンから、一覧を書き出せます。対象は「いま絞り込んでいる本」「チェックを付けた本」「すべての本」から選べます。</p>
         <Table
           head={['形式', '向いている使い方']}
@@ -133,7 +185,7 @@ export function HelpPage({ path }: { path: string }) {
         <Tip>「外部・SNS公開用」などのプリセットを選ぶと、購入価格やメモなどの個人的な項目を自動で隠せます。</Tip>
       </Sec>
 
-      <Sec id="storage" n={6}>
+      <Sec id="storage">
         <p>
           登録・編集した内容は、<b>使っている端末の中に自動で保存</b>されます。同じ端末で使い続けるだけなら、保存の操作は必要ありません。
         </p>
@@ -172,7 +224,7 @@ export function HelpPage({ path }: { path: string }) {
         </p>
       </Sec>
 
-      <Sec id="drive" n={7}>
+      <Sec id="drive">
         <p>Googleアカウントでログインすると、データを自分のGoogleドライブに自動で保存し、ほかの端末と同じデータを使えるようになります。</p>
         <H>始め方</H>
         <Steps
@@ -198,7 +250,7 @@ export function HelpPage({ path }: { path: string }) {
         )}
       </Sec>
 
-      <Sec id="file" n={8}>
+      <Sec id="file">
         <p>
           すべてのデータ（本の情報・表紙画像など）を、1つの<b>{DB_FILE_LABEL}</b>にまとめて保存できます。
           「.sqlite」はファイル名の末尾につく印（拡張子）で、中身はこのアプリ専用の本のデータです。ダブルクリックで開くものではなく、このアプリで読み込んで使います。
@@ -226,7 +278,7 @@ export function HelpPage({ path }: { path: string }) {
         </Tip>
       </Sec>
 
-      <Sec id="move" n={9}>
+      <Sec id="move">
         <H>Googleドライブ同期を使っている場合</H>
         <p>新しい端末でアプリを開き、同じGoogleアカウントで「Googleログインで連携」を押すだけです。</p>
         <H>ファイルを使う場合</H>
@@ -240,7 +292,7 @@ export function HelpPage({ path }: { path: string }) {
         <p className="text-xs text-slate-500">配架場所の候補・アプリ名などの「設定」は端末ごとに保存されるため、引っ越し先で設定し直してください。</p>
       </Sec>
 
-      <Sec id="faq" n={10}>
+      <Sec id="faq">
         <Faq q="スマホで毎回ファイルを読み込んだり書き出したりしないといけないの？">
           いいえ。データは端末の中に自動で保存されるので、同じ端末で使うだけなら何もしなくて大丈夫です。ファイルが必要なのは、バックアップや端末の引っ越しのときだけです。
           複数の端末で使うなら「Googleドライブと同期」を使えば、ファイル操作は一切いりません。
@@ -273,7 +325,7 @@ export function HelpPage({ path }: { path: string }) {
         </Faq>
       </Sec>
 
-      <Sec id="admin" n={11}>
+      <Sec id="admin">
         <p className="text-xs text-slate-500">
           この章は、このアプリを自分で公開（GitHub Pages など）している人向けです。ふだん使うだけの人は読む必要はありません。
         </p>
@@ -301,8 +353,10 @@ export function HelpPage({ path }: { path: string }) {
 
 // ---------------------------------------------------------------- 部品
 
-function Sec({ id, n, children }: { id: string; n: number; children: ReactNode }) {
-  const title = SECTIONS.find((s) => s.id === id)?.title ?? '';
+function Sec({ id, children }: { id: string; children: ReactNode }) {
+  const idx = SECTIONS.findIndex((s) => s.id === id);
+  const n = idx + 1;
+  const title = SECTIONS[idx]?.title ?? '';
   return (
     <section id={`help-${id}`} className="card scroll-mt-20 space-y-3 p-4 text-sm leading-relaxed text-slate-700 sm:p-5">
       <h2 className="text-base font-bold text-brand-700">

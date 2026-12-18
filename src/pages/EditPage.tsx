@@ -44,7 +44,15 @@ export function EditPage({ id }: { id: string }) {
   const save = async () => {
     setSaving(true);
     try {
-      await saveItem(draft);
+      // フォームでメモ欄を触っていないときは、保存直前の最新値を使う
+      // （詳細画面のクイック編集や同期で更新されたメモを、開いた時点の古い値で上書きしないため）。
+      // 感想・内容メモ（review）は saveItem の更新対象外なので常に保持される。
+      let toSave = draft;
+      if ((draft.notes ?? '') === (item.notes ?? '')) {
+        const latest = await getItem(id);
+        if (latest) toSave = { ...draft, notes: latest.notes };
+      }
+      await saveItem(toSave);
       toast('保存しました', 'success');
       navigate(`/item/${id}`, { replace: true });
     } catch (e) {

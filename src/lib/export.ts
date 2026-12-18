@@ -82,6 +82,7 @@ const CSV_COLUMNS: [string, (r: ReturnType<typeof structured>) => unknown][] = [
   ['NDC', (r) => r.ndc],
   ['タグ', (r) => r.tags.join(' ')],
   ['メモ', (r) => r.notes],
+  ['感想・内容メモ', (r) => r.review],
   ['書影URL', (r) => r.cover_url],
   ['カスタム項目', (r) => JSON.stringify(r.custom)],
   ['登録日時', (r) => r.created_at],

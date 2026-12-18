@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { deleteItem, getItem, sameAuthorItems, sameSeriesItems } from '../db/repo';
+import { deleteItem, getItem, sameAuthorItems, sameSeriesItems, updateItemNotes, updateItemReview } from '../db/repo';
 import { useDbQuery, toast } from '../lib/hooks';
 import { navigate } from '../lib/router';
 import { ACQUISITION_TYPES, MATERIAL_TYPES, STATUSES, type AcquisitionType } from '../types';
@@ -7,6 +7,7 @@ import { CoverImage } from '../components/CoverImage';
 import { IconChevronLeft, IconExternal, IconTrash } from '../components/Icons';
 import { displayIdentifier, externalLinks, volIssue, yen } from '../lib/format';
 import { parseCustom } from '../lib/draft';
+import { QuickNote } from '../components/QuickNote';
 
 export function DetailPage({ id }: { id: string }) {
   const { data: item, loading } = useDbQuery(() => getItem(id), [id]);
@@ -122,6 +123,32 @@ export function DetailPage({ id }: { id: string }) {
         </div>
       </div>
 
+      {/* 「編集」を開かずに、その場で書ける2つのメモ欄 */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <QuickNote
+          title="感想・内容メモ"
+          hint="感想・要約・参考になった章やページ・引用したい記述など"
+          value={item.review}
+          emptyText="感想や内容メモはまだありません。"
+          addLabel="感想を入力"
+          editLabel="感想を編集"
+          placeholder={'例：\n・第3章の〇〇の説明がわかりやすい（p.120〜）\n・「引用したい一文」p.45'}
+          rows={8}
+          onSave={(v) => updateItemReview(item.id, v)}
+        />
+        <QuickNote
+          title="メモ（管理メモ）"
+          hint="購入時の状況・本の状態（書き込み・帯なし等）・保管や貸出の補足など"
+          value={item.notes}
+          emptyText="管理メモはまだありません。"
+          addLabel="メモを入力"
+          editLabel="メモを編集"
+          placeholder="例：帯なし・初版・2刷。○○書店のフェアで購入"
+          rows={4}
+          onSave={(v) => updateItemNotes(item.id, v)}
+        />
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2">
         <div className="card p-4">
           <h2 className="section-title">入手・所蔵</h2>
@@ -134,7 +161,6 @@ export function DetailPage({ id }: { id: string }) {
             <Row label="配架場所">{item.location}</Row>
             <Row label="貸出先">{item.lent_to}</Row>
           </dl>
-          {item.notes && <p className="mt-3 rounded bg-slate-50 p-2 text-sm whitespace-pre-wrap text-slate-700">{item.notes}</p>}
           {custom.length > 0 && (
             <>
               <h3 className="mt-4 mb-1 text-xs font-bold text-slate-500">カスタム項目</h3>

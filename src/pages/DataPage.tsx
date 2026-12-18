@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { findDuplicates, getStats, deleteAllItems } from '../db/repo';
+import { findDuplicates, getStats, deleteAllItems, countItems } from '../db/repo';
+import { countReadingLogs } from '../db/readingRepo';
+import { exportReadingCsv, exportReadingJson, exportReadingXlsx } from '../lib/readingExport';
 import { dbInfo, resetDb, type InitResult } from '../db/client';
 import { useDbQuery, toast } from '../lib/hooks';
 import { supportsFsAccess, useFileState, forgetHandle } from '../lib/fileAccess';
@@ -25,6 +27,7 @@ export function DataPage({ init }: { init: InitResult }) {
       </div>
       <FileSection init={init} />
       <StatsSection />
+      <ReadingExportSection />
       <DuplicateSection />
       <AppNameSection />
       <SettingsSection />
@@ -58,6 +61,7 @@ function FileSection({ init }: { init: InitResult }) {
   const f = useFileState();
   const drive = useDriveState();
   const { data: info } = useDbQuery(dbInfo, []);
+  const { data: counts } = useDbQuery(async () => ({ items: await countItems(), logs: await countReadingLogs() }), []);
 
   const where = drive.enabled
     ? `この端末 ＋ Googleドライブ（${drive.fileName ?? '準備中'}）`
@@ -74,6 +78,12 @@ function FileSection({ init }: { init: InitResult }) {
         <div>
           <span className="text-xs text-slate-500">保存先：</span>
           <span className="font-semibold">{where}</span>
+        </div>
+        <div>
+          <span className="text-xs text-slate-500">登録件数：</span>
+          <span className="font-semibold">
+            蔵書 {counts ? counts.items.toLocaleString() : '…'} 冊 ／ 読書記録 {counts ? counts.logs.toLocaleString() : '…'} 件
+          </span>
         </div>
         <div className="text-xs text-slate-500">
           データの大きさ {info ? formatBytes(info.sizeBytes) : '…'} ／ 最後に{drive.enabled ? '同期' : 'ファイル保存'}{' '}
@@ -99,7 +109,7 @@ function FileSection({ init }: { init: InitResult }) {
             JSON で書き出す
           </button>
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">※ これらはバックアップ用ではありません（アプリへ読み込み直すことはできません）。見た目を整えた一覧は、蔵書画面の「共有・出力」から作れます。</p>
+        <p className="mt-1 text-[11px] text-slate-400">※ 蔵書だけを書き出します（読書記録は下の「読書記録の書き出し」から）。これらはバックアップ用ではありません（アプリへ読み込み直すことはできません）。見た目を整えた一覧は、蔵書画面の「共有・出力」から作れます。</p>
       </div>
 
       <details className="mt-3 text-[11px] text-slate-400">
@@ -179,6 +189,33 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div className="text-[10px] text-slate-500">{label}</div>
       <div className="text-base font-bold text-brand-700 sm:text-lg">{value}</div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- 読書記録の書き出し
+
+function ReadingExportSection() {
+  const { data: n } = useDbQuery(countReadingLogs, []);
+  return (
+    <Card
+      title="読書記録の書き出し"
+      desc={<>借りて読んだ本の記録（{n === undefined ? '…' : n.toLocaleString()} 件）を、蔵書とは別のファイルに書き出します。読書記録はデータベースファイル（.sqlite形式）・Googleドライブ同期には蔵書と一緒に含まれます。</>}
+    >
+      <div className="flex flex-wrap gap-2">
+        <button className="btn" disabled={!n} onClick={() => run(exportReadingXlsx)}>
+          Excel（.xlsx）
+        </button>
+        <button className="btn" disabled={!n} onClick={() => run(exportReadingCsv)}>
+          CSV
+        </button>
+        <button className="btn" disabled={!n} onClick={() => run(exportReadingJson)}>
+          JSON
+        </button>
+        <a className="btn btn-ghost text-xs" href="#/reading">
+          読書記録を開く →
+        </a>
+      </div>
+    </Card>
   );
 }
 
@@ -336,14 +373,14 @@ function DangerSection() {
         <button className="btn" onClick={() => run(async () => toast(`サンプル資料を ${await insertSampleData()} 件登録しました`, 'success'))}>
           サンプルデータを投入
         </button>
-        <button className="btn btn-danger" onClick={() => confirm('すべての資料を削除しますか？（取り消せません）') && run(deleteAllItems, 'すべての資料を削除しました')}>
+        <button className="btn btn-danger" onClick={() => confirm('蔵書のすべての資料を削除しますか？（読書記録は残ります。取り消せません）') && run(deleteAllItems, 'すべての資料を削除しました')}>
           全資料を削除
         </button>
         <button
           className="btn btn-danger"
           onClick={() =>
             confirm(
-              'この端末のデータベースを完全に初期化しますか？（取り消せません）' +
+              'この端末のデータベースを完全に初期化しますか？蔵書と読書記録がすべて消えます（取り消せません）' +
                 (getDriveState().enabled ? '\n\n⚠ Googleドライブと同期中のため、ドライブ上のデータも空になります。ドライブのデータを残したい場合は、先に保存設定から「連携を解除」してください。' : ''),
             ) && run(async () => (await resetDb(), forgetHandle()), 'データベースを初期化しました')
           }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconBooks, IconDatabase, IconHelp, IconPlus } from './Icons';
+import { IconBooks, IconDatabase, IconHelp, IconPlus, IconReading } from './Icons';
 import { StorageBadge, StorageModal } from './StorageModal';
 import { AboutModal } from './AboutModal';
 import { UpdatePrompt } from './UpdatePrompt';
@@ -10,6 +10,7 @@ import { setAboutModalOpen } from '../lib/ui';
 const NAV = [
   { href: '/', label: '蔵書', long: '蔵書一覧・検索', icon: IconBooks, match: (p: string) => p === '/' || p.startsWith('/?') || p.startsWith('/item') },
   { href: '/add', label: '登録', long: 'クイック登録', icon: IconPlus, match: (p: string) => p.startsWith('/add') },
+  { href: '/reading', label: '読書記録', long: '読書記録', icon: IconReading, match: (p: string) => p.startsWith('/reading') },
   { href: '/data', label: 'データ', long: 'データ管理・設定', icon: IconDatabase, match: (p: string) => p.startsWith('/data') },
   { href: '/help', label: '使い方', long: '使い方', icon: IconHelp, match: (p: string) => p.startsWith('/help') },
 ];
@@ -84,17 +85,23 @@ export function Layout({ path, warning, children }: { path: string; warning?: st
       <AboutModal />
 
       {/* スマホ: 下部タブ（ホームバー領域を避ける） */}
-      <nav className="pb-safe px-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white md:hidden">
-        {NAV.map((n) => (
-          <a
-            key={n.href}
-            href={'#' + n.href}
-            className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${n.match(path) ? 'font-semibold text-brand-700' : 'text-slate-500'}`}
-          >
-            <n.icon />
-            {n.label}
-          </a>
-        ))}
+      <nav className="pb-safe px-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white md:hidden">
+        {NAV.map((n) => {
+          const active = n.match(path);
+          return (
+            <a
+              key={n.href}
+              href={'#' + n.href}
+              aria-current={active ? 'page' : undefined}
+              className={`flex min-w-0 flex-col items-center gap-0.5 px-0.5 pt-1.5 pb-1.5 text-[10.5px] leading-tight whitespace-nowrap ${active ? 'font-bold text-brand-700' : 'text-slate-500'}`}
+            >
+              <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-brand-100' : ''}`}>
+                <n.icon width={20} height={20} />
+              </span>
+              {n.label}
+            </a>
+          );
+        })}
       </nav>
 
       <div className="toast-area pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4">
