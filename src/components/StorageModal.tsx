@@ -340,7 +340,6 @@ function DriveSection({ drive }: { drive: DriveState }) {
         ) : (
           <p className="text-[11px] leading-relaxed text-amber-800">
             このアプリの公開者がGoogleドライブ連携の設定（GoogleのクライアントID）をしていないため、現在は使えません。
-            設定方法は「使い方」ページの「公開者向け：Googleドライブ連携の準備」にあります。
           </p>
         )}
       </section>

@@ -356,7 +356,7 @@ function SettingsSection() {
               placeholder={import.meta.env.VITE_GOOGLE_CLIENT_ID ? '公開者の設定を使用中' : '…apps.googleusercontent.com'}
               autoComplete="off"
             />
-            <span className="mt-0.5 block text-[11px] text-slate-400">自分で公開したアプリで、ビルド時に設定していない場合だけ入力します（「使い方」→ 公開者向け）。</span>
+            <span className="mt-0.5 block text-[11px] text-slate-400">自分で公開したアプリで、ビルド時に設定していない場合だけ入力します。</span>
           </label>
         </div>
       </div>

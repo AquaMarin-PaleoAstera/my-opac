@@ -19,7 +19,6 @@ const SECTIONS = [
   { id: 'file', title: 'ファイルに保存する' },
   { id: 'move', title: '別の端末へ引っ越す' },
   { id: 'faq', title: 'よくある質問・困ったとき' },
-  { id: 'admin', title: '公開者向け：Googleドライブ連携の準備' },
 ] as const;
 
 export function HelpPage({ path }: { path: string }) {
@@ -246,7 +245,7 @@ export function HelpPage({ path }: { path: string }) {
           ]}
         />
         {!googleClientId() && (
-          <Warn>このアプリでは、まだGoogleドライブ連携の準備がされていません（公開者による設定が必要です）。「公開者向け」の章を参照してください。</Warn>
+          <Warn>このアプリでは、まだGoogleドライブ連携の準備がされていません（公開者による設定が必要です）。</Warn>
         )}
       </Sec>
 
@@ -325,28 +324,6 @@ export function HelpPage({ path }: { path: string }) {
         </Faq>
       </Sec>
 
-      <Sec id="admin">
-        <p className="text-xs text-slate-500">
-          この章は、このアプリを自分で公開（GitHub Pages など）している人向けです。ふだん使うだけの人は読む必要はありません。
-        </p>
-        <p>
-          Googleドライブ連携を使うには、Googleに「このアプリがGoogleドライブを使います」という登録をして、<b>OAuth クライアントID</b>を発行する必要があります（無料）。
-        </p>
-        <Steps
-          items={[
-            'Google Cloud Console（console.cloud.google.com）でプロジェクトを作成する。',
-            '「APIとサービス」→「ライブラリ」で「Google Drive API」を有効にする。',
-            '「Google Auth Platform」（OAuth 同意画面）でアプリ名・サポートメールを入力し、対象を「外部」にする。「データアクセス」にスコープ「…/auth/drive.file」を追加する。',
-            '「クライアント」→「クライアントを作成」で種類「ウェブ アプリケーション」を選び、「承認済みの JavaScript 生成元」に公開URLのオリジン（例：https://ユーザー名.github.io）を、「承認済みのリダイレクト URI」に公開URL（例：https://ユーザー名.github.io/リポジトリ名/）を追加する。',
-            '発行されたクライアントID（…apps.googleusercontent.com）を、GitHub のリポジトリ設定「Secrets and variables → Actions → Variables」に VITE_GOOGLE_CLIENT_ID という名前で登録し、もう一度公開（push）する。',
-            'OAuth 同意画面の「対象」で公開ステータスを「本番環境」にする（「テスト」のままだと、登録したテストユーザーしか使えません）。',
-          ]}
-        />
-        <p className="text-xs text-slate-500">
-          drive.file は「このアプリが作成したファイルだけ」を扱う最小限の権限のため、Googleの審査は通常不要です。
-          クライアントIDは秘密情報ではありません（公開ページに含まれて問題ないものです）。
-        </p>
-      </Sec>
     </div>
   );
 }
