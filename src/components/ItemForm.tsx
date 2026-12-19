@@ -214,7 +214,7 @@ export function ItemForm({ value: d, onChange, onSubmit, submitLabel = '保存',
       <datalist id="dl-series">{facets?.series.map((l) => <option key={l} value={l} />)}</datalist>
       <datalist id="dl-from">{facets?.acquiredFrom.map((l) => <option key={l} value={l} />)}</datalist>
 
-      <div className="sticky bottom-16 z-10 -mx-3 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-b-lg">
+      <div className="sticky bottom-above-nav z-10 -mx-3 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur md:mx-0 md:rounded-b-lg">
         {footerExtra}
         <button type="submit" className="btn btn-primary ml-auto px-6" disabled={saving}>
           {saving ? '保存中…' : submitLabel}

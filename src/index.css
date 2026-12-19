@@ -108,3 +108,13 @@
   body.printing-share #print-root { display: block !important; }
   body.printing-share { background: #fff !important; }
 }
+
+/* スマホ：保存ボタンのバーを、下部タブ（約3.75rem）＋ホームバー領域のすぐ上に固定する */
+.bottom-above-nav {
+  bottom: calc(3.75rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 48rem) {
+  .bottom-above-nav {
+    bottom: 0;
+  }
+}
