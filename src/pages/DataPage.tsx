@@ -7,7 +7,9 @@ import { useDbQuery, toast } from '../lib/hooks';
 import { supportsFsAccess, useFileState, forgetHandle } from '../lib/fileAccess';
 import { useDriveState, getDriveState } from '../lib/gdrive';
 import { fmtDateTime } from '../components/StorageModal';
-import { exportCsv, exportJson } from '../lib/export';
+import { exportCsv, exportJson, exportXlsx } from '../lib/export';
+import { ImportModal } from '../components/ImportModal';
+import type { ImportKind } from '../lib/importer';
 import { useSettings, updateSettings } from '../lib/settings';
 import { insertSampleData } from '../db/sample';
 import { formatBytes } from '../lib/image';
@@ -58,6 +60,7 @@ async function run(fn: () => Promise<unknown>, ok?: string) {
 // ---------------------------------------------------------------- ファイル操作
 
 function FileSection({ init }: { init: InitResult }) {
+  const [importing, setImporting] = useState<ImportKind | null>(null);
   const f = useFileState();
   const drive = useDriveState();
   const { data: info } = useDbQuery(dbInfo, []);
@@ -100,17 +103,27 @@ function FileSection({ init }: { init: InitResult }) {
       </div>
 
       <div className="mt-4 border-t border-slate-100 pt-3">
-        <div className="mb-2 text-xs font-bold text-slate-500">表計算ソフトなど、ほかのアプリ用に書き出す</div>
+        <div className="mb-2 text-xs font-bold text-slate-500">蔵書を Excel・CSV でやり取りする</div>
         <div className="flex flex-wrap gap-2">
+          <button className="btn" onClick={() => run(exportXlsx)}>
+            Excel（.xlsx）で書き出す
+          </button>
           <button className="btn" onClick={() => run(exportCsv)}>
-            CSV（Excel等）で書き出す
+            CSV で書き出す
           </button>
           <button className="btn" onClick={() => run(exportJson)}>
             JSON で書き出す
           </button>
+          <button className="btn btn-primary" onClick={() => setImporting('items')}>
+            📥 CSV・Excel から取り込む
+          </button>
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">※ 蔵書だけを書き出します（読書記録は下の「読書記録の書き出し」から）。これらはバックアップ用ではありません（アプリへ読み込み直すことはできません）。見た目を整えた一覧は、蔵書画面の「共有・出力」から作れます。</p>
+        <p className="mt-1 text-[11px] text-slate-400">
+          ※ 書き出した Excel・CSV は、表計算ソフトで編集してから取り込み直せます。自分で作った一覧表や、ほかのアプリから書き出した表も読み込めます。
+          撮影した表紙画像は含まれないため、まるごとのバックアップには「保存・バックアップの設定」を使ってください。読書記録は下の「読書記録の書き出し・取り込み」から。
+        </p>
       </div>
+      {importing && <ImportModal kind={importing} onClose={() => setImporting(null)} />}
 
       <details className="mt-3 text-[11px] text-slate-400">
         <summary className="cursor-pointer">技術情報</summary>
@@ -196,11 +209,13 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function ReadingExportSection() {
   const { data: n } = useDbQuery(countReadingLogs, []);
+  const [importing, setImporting] = useState(false);
   return (
     <Card
-      title="読書記録の書き出し"
-      desc={<>借りて読んだ本の記録（{n === undefined ? '…' : n.toLocaleString()} 件）を、蔵書とは別のファイルに書き出します。読書記録はデータベースファイル（.sqlite形式）・Googleドライブ同期には蔵書と一緒に含まれます。</>}
+      title="読書記録の書き出し・取り込み"
+      desc={<>借りて読んだ本の記録（{n === undefined ? '…' : n.toLocaleString()} 件）を、蔵書とは別のファイルに書き出したり、Excel・CSV から取り込んだりできます。読書記録はデータベースファイル（.sqlite形式）・Googleドライブ同期には蔵書と一緒に含まれます。</>}
     >
+      {importing && <ImportModal kind="reading" onClose={() => setImporting(false)} />}
       <div className="flex flex-wrap gap-2">
         <button className="btn" disabled={!n} onClick={() => run(exportReadingXlsx)}>
           Excel（.xlsx）
@@ -210,6 +225,9 @@ function ReadingExportSection() {
         </button>
         <button className="btn" disabled={!n} onClick={() => run(exportReadingJson)}>
           JSON
+        </button>
+        <button className="btn btn-primary" onClick={() => setImporting(true)}>
+          📥 CSV・Excel から取り込む
         </button>
         <a className="btn btn-ghost text-xs" href="#/reading">
           読書記録を開く →

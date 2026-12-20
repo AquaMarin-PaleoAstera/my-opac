@@ -80,7 +80,7 @@ const CSV_COLUMNS: [string, (r: ReturnType<typeof structured>) => unknown][] = [
   ['配架場所', (r) => r.location],
   ['貸出先', (r) => r.lent_to],
   ['NDC', (r) => r.ndc],
-  ['タグ', (r) => r.tags.join(' ')],
+  ['タグ', (r) => r.tags.join(' / ')],
   ['メモ', (r) => r.notes],
   ['感想・内容メモ', (r) => r.review],
   ['書影URL', (r) => r.cover_url],
@@ -106,4 +106,28 @@ export async function exportCsv() {
   // Excel で文字化けしないよう BOM 付き UTF-8
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   downloadBlob(blob, `${appSlug()}-${stamp()}.csv`);
+}
+
+/** 全項目の Excel（.xlsx）。CSV と同じ列構成なので、そのまま取り込み直せる */
+export async function exportXlsx() {
+  const rows = (await exportAllRows()).map(structured);
+  const { default: writeXlsxFile } = await import('write-excel-file/universal');
+  const data: unknown[][] = [];
+  data.push(CSV_COLUMNS.map(([h]) => ({ value: h, fontWeight: 'bold', backgroundColor: '#1E3A5F', textColor: '#FFFFFF' })));
+  for (const r of rows) {
+    data.push(
+      CSV_COLUMNS.map(([, f]) => {
+        const v = f(r);
+        if (typeof v === 'number') return { value: v, type: Number };
+        return { value: v === null || v === undefined ? '' : String(v), alignVertical: 'top' };
+      }),
+    );
+  }
+  const widths: Record<string, number> = { id: 10, タイトル: 36, サブタイトル: 24, 著者: 24, メモ: 30, '感想・内容メモ': 40, 出版者: 18 };
+  const blob = await writeXlsxFile(data as never, {
+    sheet: '蔵書',
+    columns: CSV_COLUMNS.map(([h]) => ({ width: widths[h] ?? 12 })),
+    stickyRowsCount: 1,
+  } as never).toBlob();
+  downloadBlob(blob, `${appSlug()}-${stamp()}.xlsx`);
 }

@@ -4,7 +4,7 @@ import type { Param } from './protocol';
 import { REINDEX_ITEM_SQL } from './schema';
 import type { Identifier, ItemAuthor, ItemDraft, ItemFilter, ItemFull, ItemRow, ItemSummary } from '../types';
 
-type Stmt = { sql: string; params?: Param[] };
+export type Stmt = { sql: string; params?: Param[] };
 
 const ITEM_COLUMNS = [
   'material_type', 'title', 'subtitle', 'title_kana', 'publisher', 'published_date', 'edition', 'extent', 'language',
@@ -146,7 +146,23 @@ function clean(v: unknown): Param {
 }
 
 export async function saveItem(draft: ItemDraft): Promise<string> {
-  const isNew = !draft.id;
+  const { id, stmts } = await buildItemSave(draft);
+  await batch(stmts);
+  return id;
+}
+
+export interface BuildItemOptions {
+  /** true：draft.id があっても新規 INSERT する（取り込みで元のIDを引き継ぐとき） */
+  forceInsert?: boolean;
+  /** 更新時にも感想・内容メモ（review）を書き込む（取り込みの上書き更新用） */
+  writeReview?: boolean;
+  /** 孤立した著者・タグの掃除を入れるか（一括取り込みでは最後に1回だけ行う） */
+  cleanup?: boolean;
+}
+
+/** 1件分の保存SQLを組み立てる（実行はしない）。一括取り込みで1トランザクションにまとめるために分離 */
+export async function buildItemSave(draft: ItemDraft, opts: BuildItemOptions = {}): Promise<{ id: string; stmts: Stmt[] }> {
+  const isNew = !draft.id || !!opts.forceInsert;
   const id = draft.id ?? crypto.randomUUID();
   const now = nowIso();
   const stmts: Stmt[] = [];
@@ -165,6 +181,11 @@ export async function saveItem(draft: ItemDraft): Promise<string> {
     stmts.push({
       sql: `INSERT INTO items (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
       params: [id, ...ITEM_COLUMNS.map((c) => values[c]), clean(draft.review), 0, now, now],
+    });
+  } else if (opts.writeReview) {
+    stmts.push({
+      sql: `UPDATE items SET ${ITEM_COLUMNS.map((c) => `${c} = ?`).join(', ')}, review = ?, updated_at = ? WHERE id = ?`,
+      params: [...ITEM_COLUMNS.map((c) => values[c]), clean(draft.review), now, id],
     });
   } else {
     stmts.push({
@@ -228,13 +249,12 @@ export async function saveItem(draft: ItemDraft): Promise<string> {
     params: [id, id],
   });
 
-  stmts.push(...orphanCleanup());
+  if (opts.cleanup !== false) stmts.push(...orphanCleanup());
   stmts.push(...REINDEX_ITEM_SQL.map((sql) => ({ sql, params: [id] })));
-  await batch(stmts);
-  return id;
+  return { id, stmts };
 }
 
-function orphanCleanup(): Stmt[] {
+export function orphanCleanup(): Stmt[] {
   return [
     { sql: 'DELETE FROM authors WHERE id NOT IN (SELECT author_id FROM item_authors)' },
     { sql: 'DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM item_tags)' },

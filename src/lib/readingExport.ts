@@ -31,6 +31,8 @@ const COLUMNS: [string, number, (r: ReadingLog) => string | number | null][] = [
   ['感想・内容メモ', 50, (r) => r.review],
   ['登録日時', 18, (r) => r.created_at],
   ['更新日時', 18, (r) => r.updated_at],
+  // 取り込み時に同じ記録を見分けるためのID（編集しないでください）
+  ['ID', 38, (r) => r.id],
 ];
 
 function csvCell(v: unknown): string {

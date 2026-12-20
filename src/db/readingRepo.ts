@@ -151,7 +151,14 @@ export async function getReadingLogCover(id: string): Promise<{ mime_type: strin
 // ---------------------------------------------------------------- 保存・更新・削除
 
 export async function saveReadingLog(draft: ReadingLogDraft): Promise<string> {
-  const isNew = !draft.id;
+  const { id, stmts } = await buildReadingLogSave(draft);
+  await batch(stmts);
+  return id;
+}
+
+/** 1件分の保存SQLを組み立てる（実行はしない）。forceInsert：draft.id があっても新規 INSERT する */
+export async function buildReadingLogSave(draft: ReadingLogDraft, opts: { forceInsert?: boolean } = {}): Promise<{ id: string; stmts: Stmt[] }> {
+  const isNew = !draft.id || !!opts.forceInsert;
   const id = draft.id ?? crypto.randomUUID();
   const now = nowIso();
   const stmts: Stmt[] = [];
@@ -192,8 +199,7 @@ export async function saveReadingLog(draft: ReadingLogDraft): Promise<string> {
     params: [id, id],
   });
   stmts.push(...REINDEX_READING_SQL.map((sql) => ({ sql, params: [id] })));
-  await batch(stmts);
-  return id;
+  return { id, stmts };
 }
 
 /** 感想だけを更新するクイック保存（書誌・期間などには触れない） */
